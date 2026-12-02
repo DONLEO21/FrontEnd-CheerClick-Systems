@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X, User } from 'lucide-react'
 import CampoClave from '../../../components/auth/CampoClave'
+import { validarContrasena, PISTA_CONTRASENA } from '../../../utils/contrasena'
 import { ROLES, ROLES_CREAR, NOMBRE_ROL } from './cuentasData.js'
 import { listarNivelesOpciones, listarPlanesOpciones } from '../../../services/catalogos'
 
@@ -34,7 +35,8 @@ export default function ModalCrearUsuario({ onCerrar, onCrear, creando }) {
     if (datos.rol !== 'administrador' && !datos.nivel) return setMensaje('Selecciona el nivel.')
     // el backend exige plan solo para atletas (el entrenador solo lleva nivel)
     if (datos.rol === 'atleta' && !datos.plan) return setMensaje('Selecciona el plan asociado.')
-    if (datos.password.length < 8) return setMensaje('La contraseña debe tener mínimo 8 caracteres.')
+    const errorContrasena = validarContrasena(datos.password)
+    if (errorContrasena) return setMensaje(errorContrasena)
 
     try {
       await onCrear({ ...datos, nivel: datos.rol === 'administrador' ? '' : datos.nivel, plan: datos.rol === 'atleta' ? datos.plan : '', nombre, apellido, email })
@@ -90,7 +92,7 @@ export default function ModalCrearUsuario({ onCerrar, onCrear, creando }) {
 
             <div className="detalle-grupo detalle-grupo--full">
               <label htmlFor="crear-password">Contraseña</label>
-              <CampoClave id="crear-password" placeholder="Mínimo 8 caracteres"
+              <CampoClave id="crear-password" placeholder={PISTA_CONTRASENA}
                 value={datos.password} onChange={cambiar('password')} />
               <small>Es temporal: la persona deberá cambiarla en su primer inicio de sesión.</small>
             </div>

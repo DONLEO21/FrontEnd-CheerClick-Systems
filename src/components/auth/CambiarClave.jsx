@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import CampoClave from './CampoClave'
+import { validarContrasena, PISTA_CONTRASENA } from '../../utils/contrasena'
 import { almacenSesion } from '../../api/client'
 import { cambiarClave, cerrarSesion, rolActivoDe, RUTA_INICIO } from '../../services/sesion'
 import useEstadoSesion from '../../hooks/useEstadoSesion'
@@ -32,7 +33,8 @@ export default function CambiarClave() {
   const validar = () => {
     const e = {}
     if (!actual) e.contrasenaActual = 'Escribe la contraseña temporal que te dieron.'
-    if (!nueva || nueva.length < 8) e.contrasena = 'La contraseña debe tener mínimo 8 caracteres.'
+    const errorContrasena = validarContrasena(nueva)
+    if (errorContrasena) e.contrasena = errorContrasena
     else if (nueva === actual) e.contrasena = 'La contraseña nueva debe ser distinta de la temporal.'
     if (nueva && confirmar !== nueva) e.confirmarContrasena = 'Las contraseñas no coinciden.'
     return e
@@ -72,7 +74,7 @@ export default function CambiarClave() {
             {errores.contrasenaActual && <div className="mensaje-error" role="alert">{errores.contrasenaActual}</div>}
 
             <label className="etiqueta" htmlFor="cambiar-nueva">Nueva contraseña</label>
-            <CampoClave id="cambiar-nueva" placeholder="Mínimo 8 caracteres" value={nueva} onChange={(e) => setNueva(e.target.value)} />
+            <CampoClave id="cambiar-nueva" placeholder={PISTA_CONTRASENA} value={nueva} onChange={(e) => setNueva(e.target.value)} />
             {errores.contrasena && <div className="mensaje-error" role="alert">{errores.contrasena}</div>}
 
             <label className="etiqueta" htmlFor="cambiar-confirmar">Confirmar contraseña</label>
