@@ -8,6 +8,13 @@ export const MENSAJE_CONTRASENA = 'La contraseña debe tener mínimo 8 caractere
 /** Texto corto para el placeholder de los campos de contraseña nueva. */
 export const PISTA_CONTRASENA = 'Mín. 8 caracteres, una mayúscula y un número';
 
+/** Cada regla por separado, para mostrar en vivo cuáles cumple la contraseña mientras se escribe. */
+export const REQUISITOS_CONTRASENA = [
+  { id: 'largo', texto: 'Mínimo 8 caracteres', cumple: (c) => c.length >= 8 },
+  { id: 'mayuscula', texto: 'Una letra mayúscula', cumple: (c) => /\p{Lu}/u.test(c) },
+  { id: 'numero', texto: 'Un número', cumple: (c) => /\d/.test(c) },
+];
+
 /** Devuelve el mensaje de error si la contraseña no cumple la política, o '' si es válida. */
 export function validarContrasena(contrasena) {
   return typeof contrasena === 'string' && CONTRASENA_REGEX.test(contrasena) ? '' : MENSAJE_CONTRASENA;
