@@ -58,8 +58,9 @@ export async function renovarSesion() {
 }
 
 // Cambio de contraseña autenticado (obligatorio con contraseña temporal). El backend entrega un token nuevo y invalida los anteriores.
+// Nombres del API: { contrasenaActual, contrasena, confirmarContrasena }; los errores por campo llegan con esas mismas llaves.
 export async function cambiarClave({ actual, nueva, confirmar }) {
-  const { token, data } = await authApi.cambiarContrasena({ actual, nueva, confirmar })
+  const { token, data } = await authApi.cambiarContrasena({ contrasenaActual: actual, contrasena: nueva, confirmarContrasena: confirmar })
   const usuario = normalizarUsuario(data)
   almacenSesion.guardar(token, usuario)
   return usuario

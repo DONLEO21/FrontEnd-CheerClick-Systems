@@ -28,12 +28,13 @@ export default function CambiarClave() {
   // Sin contraseña temporal pendiente (o ya cambiada) no hay nada que hacer aquí
   if (!debeCambiarClave) return <Navigate to={RUTA_INICIO[rolActivoDe(usuario)] ?? '/'} replace />
 
+  // Las llaves de error son las mismas que devuelve el backend (contrasenaActual, contrasena, confirmarContrasena)
   const validar = () => {
     const e = {}
-    if (!actual) e.actual = 'Escribe la contraseña temporal que te dieron.'
-    if (!nueva || nueva.length < 8) e.nueva = 'La contraseña debe tener mínimo 8 caracteres.'
-    else if (nueva === actual) e.nueva = 'La contraseña nueva debe ser distinta de la temporal.'
-    if (nueva && confirmar !== nueva) e.confirmar = 'Las contraseñas no coinciden.'
+    if (!actual) e.contrasenaActual = 'Escribe la contraseña temporal que te dieron.'
+    if (!nueva || nueva.length < 8) e.contrasena = 'La contraseña debe tener mínimo 8 caracteres.'
+    else if (nueva === actual) e.contrasena = 'La contraseña nueva debe ser distinta de la temporal.'
+    if (nueva && confirmar !== nueva) e.confirmarContrasena = 'Las contraseñas no coinciden.'
     return e
   }
 
@@ -68,15 +69,15 @@ export default function CambiarClave() {
           <form onSubmit={guardar} noValidate>
             <label className="etiqueta" htmlFor="cambiar-actual">Contraseña temporal</label>
             <CampoClave id="cambiar-actual" placeholder="La que te entregó el club" value={actual} onChange={(e) => setActual(e.target.value)} />
-            {errores.actual && <div className="mensaje-error" role="alert">{errores.actual}</div>}
+            {errores.contrasenaActual && <div className="mensaje-error" role="alert">{errores.contrasenaActual}</div>}
 
             <label className="etiqueta" htmlFor="cambiar-nueva">Nueva contraseña</label>
             <CampoClave id="cambiar-nueva" placeholder="Mínimo 8 caracteres" value={nueva} onChange={(e) => setNueva(e.target.value)} />
-            {errores.nueva && <div className="mensaje-error" role="alert">{errores.nueva}</div>}
+            {errores.contrasena && <div className="mensaje-error" role="alert">{errores.contrasena}</div>}
 
             <label className="etiqueta" htmlFor="cambiar-confirmar">Confirmar contraseña</label>
             <CampoClave id="cambiar-confirmar" placeholder="Repite la contraseña nueva" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
-            {errores.confirmar && <div className="mensaje-error" role="alert">{errores.confirmar}</div>}
+            {errores.confirmarContrasena && <div className="mensaje-error" role="alert">{errores.confirmarContrasena}</div>}
 
             {errores.general && <div className="mensaje-error" role="alert">{errores.general}</div>}
 
