@@ -1,21 +1,31 @@
-// src/components/Sidebar/Sidebar.jsx
-import { useEffect, useRef, useState } from 'react';
-import './Sidebar.css';
 
-// Compara sin distinguir mayúsculas ("/Atleta/Horarios" = "/atleta/horarios")
-// y marca activa también una subruta ("/admin/horarios/algo").
+import { useEffect, useRef, useState } from 'react';
+import { Lock } from 'lucide-react';
+import './Sidebar.css';
+function normalizarRuta(ruta) {
+  return (ruta || '').toLowerCase().replace(/\/+$/, '');
+}
+
 function esRutaActiva(activeHref, href) {
   if (!activeHref) return false;
-  const actual = activeHref.toLowerCase().replace(/\/+$/, '');
-  const destino = href.toLowerCase().replace(/\/+$/, '');
+  const normalizada = normalizarRuta(activeHref);
+  const actual = normalizada;
+  const destino = normalizarRuta(href);
   return actual === destino || actual.startsWith(destino + '/');
 }
 
-function Sidebar({ items, activeHref, onNavigate }) {
-  const [menuAbierto, setMenuAbierto] = useState(false);
+// `abierto` / `onCambiarAbierto` (opcionales): el layout controla el estado para desplazar header y contenido.
+// Perfil siempre está libre (es donde se completa el perfil); cerrar sesión y cambiar contraseña no están en este menú
+const esExento = (item) => normalizarRuta(item.href).endsWith('/perfil');
+
+// `bloqueado`: perfil incompleto. Los módulos se ven apagados con un candado y NO navegan, pero SÍ reciben clic, Enter y Espacio:
+// llaman a `onBloqueado(item)` (el layout abre el modal explicativo). Usan aria-disabled (nunca `disabled` ni pointer-events: none).
+function Sidebar({ items, activeHref, onNavigate, abierto, onCambiarAbierto, bloqueado = false, onBloqueado }) {
+  const [abiertoInterno, setAbiertoInterno] = useState(false);
+  const menuAbierto = abierto ?? abiertoInterno;
+  const setMenuAbierto = onCambiarAbierto ?? setAbiertoInterno;
   const barraRef = useRef(null);
 
-  // Con el menú abierto: Escape o un clic fuera de la barra lo cierran
   useEffect(() => {
     if (!menuAbierto) return;
 
@@ -32,7 +42,7 @@ function Sidebar({ items, activeHref, onNavigate }) {
       document.removeEventListener('keydown', alPresionar);
       document.removeEventListener('mousedown', alHacerClic);
     };
-  }, [menuAbierto]);
+  }, [menuAbierto, setMenuAbierto]);
 
   return (
     <aside
@@ -56,21 +66,26 @@ function Sidebar({ items, activeHref, onNavigate }) {
         <ul className="menu-lateral list-unstyled mb-0" role="list">
           {items.map((item) => {
             const activo = esRutaActiva(activeHref, item.href);
+            const sinAcceso = bloqueado && !esExento(item);
 
             return (
               <li
                 key={item.href}
-                className={'menu-lateral__elemento' + (activo ? ' menu-lateral__elemento--activo' : '')}
+                className={'menu-lateral__elemento' + (activo ? ' menu-lateral__elemento--activo' : '') + (sinAcceso ? ' menu-lateral__elemento--bloqueado' : '')}
               >
                 <a
                   href={item.href}
                   className="menu-lateral__enlace"
-                  // Abierto: el nombre ya se ve, así que se quita el tooltip
-                  title={menuAbierto ? undefined : item.titulo}
+                  title={menuAbierto ? undefined : sinAcceso ? `${item.titulo} (bloqueado: completa tu perfil)` : item.titulo}
                   aria-current={activo ? 'page' : undefined}
+                  aria-disabled={sinAcceso || undefined}
+                  onKeyDown={(e) => {
+                    // Enter ya activa el enlace; Espacio no: se hace lo mismo que el clic
+                    if (sinAcceso && (e.key === ' ' || e.key === 'Spacebar')) { e.preventDefault(); e.currentTarget.click(); }
+                  }}
                   onClick={(e) => {
+                    if (sinAcceso) { e.preventDefault(); setMenuAbierto(false); onBloqueado?.(item); return; }
                     setMenuAbierto(false);
-                    // Sin onNavigate se deja el comportamiento normal del enlace
                     if (!onNavigate) return;
                     e.preventDefault();
                     onNavigate(item.href);
@@ -81,9 +96,11 @@ function Sidebar({ items, activeHref, onNavigate }) {
                     src={item.icono}
                     alt={menuAbierto ? '' : item.alt}
                   />
+                  {sinAcceso && <span className="menu-lateral__candado" aria-hidden="true"><Lock size={10} strokeWidth={2.6} /></span>}
                   <span className="menu-lateral__texto" aria-hidden={!menuAbierto}>
                     {item.titulo}
                   </span>
+                  {sinAcceso && <span className="ui-sr-only"> (bloqueado: completa tu perfil)</span>}
                 </a>
               </li>
             );

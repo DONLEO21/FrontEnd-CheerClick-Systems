@@ -1,14 +1,15 @@
-import { forwardRef, Fragment, useState } from "react";
+import { forwardRef, Fragment, useRef, useState } from "react";
 import { useCarrito } from "../../../context/CarritoContext";
 import { getImplementos } from "../../../services/ImplementosService";
 import { getMetodosPago } from "../../../services/MetodosPagoService";
+import DatosPagoMetodo from "../../../components/Compartidos/DatosPagoMetodo";
 import { crearPedido } from "../../../services/PedidosService";
-import { ATLETA_ACTUAL } from "../../../services/AtletaActual";
 import { etiquetaTalla } from "../../../data/tallas";
-import { formatoCOP, hoyISO, METODO_PRESENCIAL } from "../../../data/pedidos";
+import { formatoCOP } from "../../../data/pedidos";
 import { prepararComprobante } from "../../../utils/archivos";
 import IconoMetodoPago from "../../../components/Pagos/IconoMetodoPago";
 
+import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 const IconoBolsa = ({ size = 18 }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -22,24 +23,24 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
   const { items, unidades, total, cambiarCantidad, quitar, vaciar } = useCarrito();
 
   const [paso, setPaso] = useState("carrito"); // "carrito" | "pago"
-  const [metodosDigitales, setMetodosDigitales] = useState([]);
-  const [metodoId, setMetodoId] = useState(METODO_PRESENCIAL.id);
+  const [metodos, setMetodos] = useState([]); // métodos activos que devuelve la API (incluye Efectivo)
+  const [metodoId, setMetodoId] = useState("");
   const [comprobante, setComprobante] = useState("");
   const [nombreArchivo, setNombreArchivo] = useState("");
   const [validando, setValidando] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [copiado, setCopiado] = useState(false);
+  const enviandoRef = useRef(false); // bloqueo inmediato: el estado de React llega tarde ante dos clics seguidos
   const [error, setError] = useState("");
 
-  const metodoDigital = metodosDigitales.find((m) => m.id === metodoId) ?? null;
-  const esDigital = !!metodoDigital;
+  const metodo = metodos.find((m) => m.id === metodoId) ?? null;
+  // Los DATOS mandan: el método dice si exige comprobante (Efectivo: no)
+  const exigeComprobante = !!metodo?.requiereComprobante;
 
   const reiniciar = () => {
     setPaso("carrito");
-    setMetodoId(METODO_PRESENCIAL.id);
+    setMetodoId("");
     setComprobante("");
     setNombreArchivo("");
-    setCopiado(false);
     setError("");
   };
 
@@ -72,14 +73,21 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
     try {
       const [problemas, metodos] = await Promise.all([
         verificarDisponibilidad(),
-        getMetodosPago().catch(() => []), // si falla, queda al menos el pago presencial
+        getMetodosPago(),
       ]);
       if (problemas.length > 0) {
         setError(problemas.join(" "));
         return;
       }
-      setMetodosDigitales(metodos.filter((m) => m.activo));
-      setMetodoId(METODO_PRESENCIAL.id);
+      const activos = metodos.filter((m) => m.activo);
+      if (activos.length === 0) {
+        setError("No hay métodos de pago disponibles por ahora. Intenta de nuevo más tarde.");
+        return;
+      }
+      setMetodos(activos);
+      // Efectivo primero (queda preseleccionado) y sin comprobante; los digitales después
+      const preferido = activos.find((m) => !m.requiereComprobante) ?? activos[0];
+      setMetodoId(preferido.id);
       setPaso("pago");
     } catch (err) {
       setError(err.message);
@@ -92,7 +100,6 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
     setMetodoId(id);
     setComprobante("");
     setNombreArchivo("");
-    setCopiado(false);
     setError("");
   };
 
@@ -111,28 +118,21 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
     }
   };
 
-  const copiarLlave = async () => {
-    try {
-      await navigator.clipboard.writeText(metodoDigital.llave);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
-    } catch {
-      // Sin permiso para el portapapeles: el número sigue visible para copiarlo a mano
-    }
-  };
-
   const confirmar = async () => {
-    if (esDigital && !comprobante) {
+    if (enviandoRef.current) return; // sin dobles envíos (doble clic): el botón también se deshabilita
+    if (!metodo) {
+      setError("Selecciona un método de pago.");
+      return;
+    }
+    if (exigeComprobante && !comprobante) {
       setError("Adjunta el comprobante de pago para continuar.");
       return;
     }
+    enviandoRef.current = true; // desde aquí no hay validaciones que retornen: se libera en el finally
     setEnviando(true);
     setError("");
     try {
       const pedido = await crearPedido({
-        atleta: ATLETA_ACTUAL.nombre,
-        categoria: ATLETA_ACTUAL.categoria,
-        fecha: hoyISO(),
         items: items.map((i) => ({
           implementoId: i.implementoId,
           implementoNombre: i.implementoNombre,
@@ -143,11 +143,8 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
           precioUnitario: i.precioUnitario,
           resenaEnviada: false,
         })),
-        total,
-        metodoPagoId: esDigital ? metodoDigital.id : METODO_PRESENCIAL.id,
-        metodoPago: esDigital ? metodoDigital.nombre : METODO_PRESENCIAL.nombre,
-        llavePago: esDigital ? metodoDigital.llave : "",
-        comprobante: esDigital ? comprobante : "",
+        metodoPagoId: metodo.id,
+        comprobante: exigeComprobante ? comprobante : "",
       });
       vaciar();
       onPedidoCreado(pedido);
@@ -156,6 +153,7 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
       setError(err.message);
     } finally {
       setEnviando(false);
+      enviandoRef.current = false;
     }
   };
 
@@ -211,7 +209,7 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
             <ul className="carrito-lista">
               {items.map((i) => (
                 <li className="carrito-item" key={i.clave}>
-                  <img src={i.implementoImagen } alt={i.implementoNombre} className="carrito-item-img" />
+                  <ImagenImplemento src={i.implementoImagen } alt={i.implementoNombre} className="carrito-item-img" />
                   <div className="carrito-item-info">
                     <p className="carrito-item-nombre">{i.implementoNombre}</p>
                     <p className="carrito-item-detalle">
@@ -267,54 +265,30 @@ const CarritoDrawer = forwardRef(function CarritoDrawer({ onPedidoCreado }, ref)
               </p>
 
               <div className="opciones-pago-tarjetas opciones-pago-tarjetas--auto" role="radiogroup" aria-label="Método de pago">
-                <input type="radio" name="metodo-pago" id="pago-presencial"
-                  checked={metodoId === METODO_PRESENCIAL.id} onChange={() => elegirMetodo(METODO_PRESENCIAL.id)} />
-                <label htmlFor="pago-presencial" className="tarjeta-pago-label">
-                  <div className="pago-icono"><IconoMetodoPago id="presencial" /></div>
-                  <span className="pago-titulo">Pago presencial</span>
-                  <span className="pago-subtitulo">Al recoger en el club</span>
-                </label>
-
-                {metodosDigitales.map((m) => (
+                {metodos.map((m) => (
                   <Fragment key={m.id}>
                     <input type="radio" name="metodo-pago" id={`pago-${m.id}`}
                       checked={metodoId === m.id} onChange={() => elegirMetodo(m.id)} />
                     <label htmlFor={`pago-${m.id}`} className="tarjeta-pago-label">
-                      <div className="pago-icono"><IconoMetodoPago id={m.id} /></div>
+                      <div className="pago-icono"><IconoMetodoPago nombre={m.nombre} /></div>
                       <span className="pago-titulo">{m.nombre}</span>
-                      <span className="pago-subtitulo">Pago digital</span>
+                      <span className="pago-subtitulo">{m.requiereComprobante ? "Pago digital" : "Al recoger en el club"}</span>
                     </label>
                   </Fragment>
                 ))}
               </div>
             </div>
 
-            {esDigital && (
-              <>
-                <div className="pago-digital">
-                  <p className="pago-digital-titulo">Escanea para pagar con {metodoDigital.nombre}</p>
-                  <div className="pago-qr-marco">
-                    {metodoDigital.qr ? (
-                      <img src={metodoDigital.qr} alt={`Código QR de ${metodoDigital.nombre}`} />
-                    ) : (
-                      <div className="pago-qr-vacio">QR no disponible</div>
-                    )}
-                  </div>
-                  {metodoDigital.llave && (
-                    <div className="pago-llave">
-                      <span className="pago-llave-label">Llave</span>
-                      <strong className="pago-llave-valor">{metodoDigital.llave}</strong>
-                      <button type="button" className="btn-copiar-llave" onClick={copiarLlave}>
-                        {copiado ? "¡Copiada!" : "Copiar llave"}
-                      </button>
-                    </div>
-                  )}
-                  {metodoDigital.titular && (
-                    <p className="pago-titular">A nombre de <strong>{metodoDigital.titular}</strong></p>
-                  )}
-                  <p className="pago-valor">Valor a pagar: <strong>{formatoCOP(total)}</strong></p>
-                </div>
+            {/* Datos para pagar (QR, llave, teléfono, cuenta), valor y concepto: componente compartido por todos los pagos */}
+            <DatosPagoMetodo
+              metodo={metodo}
+              valor={total}
+              concepto={`Pedido de implementos (${unidades} ${unidades === 1 ? "artículo" : "artículos"})`}
+              textoEfectivo="Pagarás en efectivo al recoger tu pedido en el club. Tu pedido quedará pendiente hasta la entrega."
+            />
 
+            {exigeComprobante && (
+              <>
                 <div className="form-section">
                   <p className="form-section-label">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"

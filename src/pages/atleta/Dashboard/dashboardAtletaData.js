@@ -1,19 +1,8 @@
-import { supabase } from '../../../services/supabase';
+import { nivelesApi } from '../../../api/niveles.api';
 
 /* ───────── configuración ───────── */
-// AJUSTA nombres de tablas/columnas a tu BD real
-const DB = {
-  usuarios: 'usuarios',
-  niveles: 'niveles',
-  entrenamientos: 'entrenamientos',
-  asistencias: 'asistencias',
-  evaluaciones: 'evaluaciones',
-  habilidades: 'habilidades_atleta',
-  pagos: 'mensualidades',
-  torneos: 'torneos',
-  inscripciones: 'inscripciones',
-  pqrs: 'pqrs',
-};
+// Por ahora solo el usuario y su nivel vienen del backend.
+// Lo demas (asistencia, pagos, torneos, pqrs...) usa datos de ejemplo hasta unir esos modulos.
 
 export const RUTAS = {
   perfil: '/atleta/perfil',
@@ -65,54 +54,38 @@ export const fechaCorta = (f) => {
   return `${d.getDate()} ${MESES_CORTO[d.getMonth()]} ${d.getFullYear()}`;
 };
 
-/* ───────── acceso a datos (Supabase) ───────── */
-async function pedir(tabla, armar) {
-  const { data, error } = await armar(supabase.from(tabla));
-  if (error) throw new Error(`${tabla}: ${error.message}`);
-  return data ?? [];
+/* ───────── acceso a datos (backend) ───────── */
+// el nivel puede venir como id o como objeto
+const idDe = (v) => (v && typeof v === 'object' ? v._id ?? v.id ?? null : v ?? null);
+
+async function cargarNivel(nivel) {
+  if (nivel && typeof nivel === 'object' && nivel.nombre) return { id: idDe(nivel), nombre: nivel.nombre };
+  const id = idDe(nivel);
+  if (!id) return null;
+  const { data } = await nivelesApi.getById(id);
+  return data ? { id: idDe(data), nombre: data.nombre } : null;
 }
 
-export async function cargarBase(uid) {
+export async function cargarBase(usuario) {
   const errores = [];
-  const seguro = async (tabla, armar) => {
-    try { return await pedir(tabla, armar); } catch (e) { errores.push(e.message); return []; }
+  const yo = {
+    id: usuario.id,
+    nombre: [usuario.nombre, usuario.apellido].filter(Boolean).join(' '),
+    id_nivel: idDe(usuario.nivel),
+    foto: null,
   };
 
-  const [yo] = await seguro(DB.usuarios, (t) => t.select('id,nombre,id_nivel,foto').eq('id', uid).limit(1));
-  if (!yo) return { yo: null, errores };
+  let nivel = null;
+  try { nivel = await cargarNivel(usuario.nivel); } catch (e) { errores.push(`nivel: ${e.message}`); }
 
-  const [nivel, asist, evals, habilidades, pagos, torneos, inscr, pqrs] = await Promise.all([
-    yo.id_nivel
-      ? seguro(DB.niveles, (t) => t.select('id,nombre').eq('id', yo.id_nivel).limit(1))
-      : Promise.resolve([]),
-    seguro(DB.asistencias, (t) => t.select('fecha,presente').eq('id_atleta', uid)),
-    seguro(DB.evaluaciones, (t) => t.select('fecha,apropiadas,avanzada,elite').eq('id_atleta', uid).gte('fecha', iso(hace(27)))),
-    seguro(DB.habilidades, (t) => t.select('estado').eq('id_atleta', uid)),
-    seguro(DB.pagos, (t) => t.select('fecha_pago,valor,mes,estado,fecha_vencimiento').eq('id_atleta', uid).order('fecha_vencimiento', { ascending: false }).limit(12)),
-    seguro(DB.torneos, (t) => t.select('id,nombre,fecha,lugar').gte('fecha', iso(new Date())).order('fecha')),
-    seguro(DB.inscripciones, (t) => t.select('id_torneo').eq('id_atleta', uid)),
-    seguro(DB.pqrs, (t) => t.select('estado').eq('id_usuario', uid)),
-  ]);
-
-  return {
-    yo, nivel: nivel[0] ?? null, asist, evals, habilidades, pagos,
-    torneos, inscritos: inscr.map((i) => String(i.id_torneo)), pqrs, errores,
-  };
+  // datos de ejemplo mientras se integran los otros modulos
+  const { asist, evals, habilidades, pagos, torneos, inscritos, pqrs } = DEMO_BASE;
+  return { yo, nivel, asist, evals, habilidades, pagos, torneos, inscritos, pqrs, errores };
 }
 
-async function cargarEntrenos(idNivel, desde, hasta) {
-  if (!idNivel) return [];
-  return pedir(DB.entrenamientos, (t) =>
-    t.select('id,id_nivel,titulo,fecha,hora_inicio,hora_fin')
-      .eq('id_nivel', idNivel).gte('fecha', desde).lte('fecha', hasta)
-      .order('fecha').order('hora_inicio'));
-}
-
-// Punto único de acceso: decide entre datos demo o reales
-export function obtenerEntrenos({ demo, idNivel, desde, hasta }) {
-  return demo
-    ? Promise.resolve(demoEntrenos(desde, hasta))
-    : cargarEntrenos(idNivel, desde, hasta);
+// entrenamientos de ejemplo (falta el modulo de horarios)
+export function obtenerEntrenos({ desde, hasta }) {
+  return Promise.resolve(demoEntrenos(desde, hasta));
 }
 
 /* ───────── cálculos ───────── */

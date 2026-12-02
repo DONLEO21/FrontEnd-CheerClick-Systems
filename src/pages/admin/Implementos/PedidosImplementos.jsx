@@ -4,7 +4,11 @@ import { getPedidos, aprobarPedido } from "../../../services/PedidosService";
 import FiltroSelect from "../../../components/Compartidos/FiltroSelect";
 import ModalVerPedido from "./ModalVerPedido";
 import ModalRechazarPedido from "./ModalRechazarPedido";
+import Paginacion, { usePaginacion } from "../../../components/Compartidos/Paginacion";
 
+const POR_PAGINA = 6;
+
+import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 const badgePorEstado = {
   Pendiente: "badge-amarilla",
   Aprobado: "badge-verde",
@@ -79,7 +83,7 @@ export default function PedidosImplementos({ onAviso }) {
   return pedidos.filter((p) => {
     const coincideTexto =
       !texto ||
-      p.id?.toLowerCase().includes(texto) ||
+      (p.codigo ?? "").toLowerCase().includes(texto) ||
       p.atleta?.toLowerCase().includes(texto) ||
       (p.items ?? []).some((i) => i.implementoNombre?.toLowerCase().includes(texto));
     const coincideEstado = filtroEstado === "Todos" || p.estado === filtroEstado;
@@ -87,6 +91,8 @@ export default function PedidosImplementos({ onAviso }) {
   });
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [pedidos, busqueda, filtroEstado, filtroFecha]);
+
+  const pag = usePaginacion(pedidosFiltrados, POR_PAGINA, `${busqueda}|${filtroEstado}|${JSON.stringify(filtroFecha)}`);
 
   return (
     <>
@@ -154,15 +160,15 @@ export default function PedidosImplementos({ onAviso }) {
               <tr><td colSpan={7} className="text-center text-muted py-4">No hay pedidos.</td></tr>
             )}
             {!cargando &&
-              pedidosFiltrados.map((p) => {
+              pag.visibles.map((p) => {
                 const items = p.items ?? [];
                 const primero = items[0];
                 return (
                   <tr key={p.id}>
-                    <td>{p.id}</td>
+                    <td>{p.codigo || "—"}</td>
                     <td>
                       <div className="celda-productos">
-                        <img
+                        <ImagenImplemento
                           src={primero?.implementoImagen}
                           alt={primero?.implementoNombre ?? "Producto"}
                           className="img-producto"
@@ -185,7 +191,7 @@ export default function PedidosImplementos({ onAviso }) {
                       <div className="d-flex justify-content-end gap-2">
                         <button
                           type="button"
-                          className="btn-accion-cuadrado btn-accion--ojo"
+                          className="ui-accion ui-accion--detalle"
                           title="Ver detalle"
                           onClick={() => verDetalle(p)}
                         >
@@ -194,9 +200,10 @@ export default function PedidosImplementos({ onAviso }) {
 
                         <button
                           type="button"
-                          className="btn-accion-cuadrado btn-accion--check"
+                          className={`ui-accion ui-accion--aprobar${p.estado === "Entregado" ? " ui-accion--bloqueada" : ""}`}
                           title="Aprobar"
                           disabled={p.estado !== "Pendiente"}
+                          aria-disabled={p.estado !== "Pendiente"}
                           onClick={() => aprobar(p)}
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -206,9 +213,10 @@ export default function PedidosImplementos({ onAviso }) {
 
                         <button
                           type="button"
-                          className="btn-accion-cuadrado btn-accion--x"
+                          className={`ui-accion ui-accion--rechazar${p.estado === "Entregado" ? " ui-accion--bloqueada" : ""}`}
                           title="Rechazar"
                           disabled={p.estado !== "Pendiente"}
+                          aria-disabled={p.estado !== "Pendiente"}
                           onClick={() => pedirRechazo(p)}
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -223,6 +231,7 @@ export default function PedidosImplementos({ onAviso }) {
           </tbody>
         </table>
       </div>
+      {!cargando && <Paginacion p={pag} etiqueta="paginación de pedidos" />}
 
       <ModalVerPedido ref={modalVerRef} pedido={seleccionado} />
       <ModalRechazarPedido

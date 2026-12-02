@@ -1,8 +1,10 @@
+import Avatar from "../../components/Compartidos/Avatar";
 import { Pencil, Save, FileText } from 'lucide-react';
 import { ETIQUETA_ROL } from './perfilData.js';
+import { URL_POLIZA } from '../../config/enlaces.js';
 
 export default function TarjetaEncabezado({
-  rol, esAtleta, fotoUrl, inicialesUsuario, nombreCompleto, apellido,
+  rol, esAtleta, fotoUrl, nombre, apellido,
   editando, onCambiarFoto, onEditar, onGuardar, onCancelar,
 }) {
   return (
@@ -10,11 +12,7 @@ export default function TarjetaEncabezado({
       <div className="perfil-encabezado-foto">
         <div className="foto-contenedor">
           <figure className="foto-circulo">
-            {fotoUrl ? (
-              <img src={fotoUrl} alt="Foto de perfil" />
-            ) : (
-              <span className="foto-circulo__vacia" aria-hidden="true">{inicialesUsuario}</span>
-            )}
+            <Avatar foto={fotoUrl} nombre={nombre} apellido={apellido} alt="Foto de perfil" claseIniciales="foto-circulo__vacia" style={{ width: '100%', height: '100%', borderRadius: 0 }} />
           </figure>
           <button
             className="foto-lapiz" type="button"
@@ -26,16 +24,26 @@ export default function TarjetaEncabezado({
         </div>
 
         <div className="perfil-encabezado-info">
-          <h2 className="perfil-nombre">{nombreCompleto}</h2>
-          {apellido && <p className="perfil-apellido">{apellido}</p>}
+          {/* "Nombre Apellido" completo, con salto de línea si es largo (nunca se trunca) */}
+          <h2 className="perfil-nombre">{[nombre, apellido].filter(Boolean).join(' ') || '—'}</h2>
           <div className="perfil-insignias">
             <span className="insignia-rol">{ETIQUETA_ROL[rol]}</span>
 
             {esAtleta && (
-              <a href="#" className="poliza-link" title="Ver mi póliza">
-                <FileText size={13} />
-                Mi póliza
-              </a>
+              URL_POLIZA ? (
+                <a
+                  href={URL_POLIZA} target="_blank" rel="noopener noreferrer"
+                  className="poliza-link" title="Ver mi póliza (se abre en una pestaña nueva)"
+                >
+                  <FileText size={13} />
+                  Mi póliza
+                </a>
+              ) : (
+                <span className="poliza-link poliza-link--inactivo" title="El enlace de la póliza aún no está configurado">
+                  <FileText size={13} />
+                  Mi póliza
+                </span>
+              )
             )}
           </div>
         </div>

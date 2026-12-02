@@ -1,4 +1,99 @@
-/* ══════════════════════════════════════════════════════════
+/* ── Estilos de otros módulos que ya afectaban a este (copiados para conservar el aspecto; ver README) ── */
+
+:where(.perfil-pagina) select {
+    border: 1px solid #d4d4d4;
+    color: #333333;
+    font-size: 14px;
+    padding: 10px;
+    border-radius: 10px;
+    height: 40px;
+    width: 100%;}
+:where(.perfil-pagina) .pagina-encabezado {
+    animation: ui-entrada 0.35s ease 0.02s backwards;}
+@media (prefers-reduced-motion: reduce) {
+:where(.perfil-pagina) .pagina-encabezado {
+        animation: none;
+        opacity: 1;}}
+:where(.perfil-pagina) .pagina-encabezado h1 {
+    font-size: var(--texto-xl);
+    font-weight: 700;}
+:where(.perfil-pagina) .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 30px;
+    border-radius: var(--radio-sm);
+    font-weight: 700;
+    font-size: var(--texto-sm);
+    transition: var(--transicion);}
+:where(.perfil-pagina) .btn-primario {
+    background: var(--rojo);
+    color: var(--blanco);}
+:where(.perfil-pagina) .btn-primario:hover { background: var(--rojo-hover);}
+:where(.perfil-pagina) .btn-blanco {
+    background: var(--blanco);
+    border: 1.5px solid var(--gris-borde);
+    color: var(--texto-dark);}
+:where(.perfil-pagina) .btn-blanco:hover { border-color: var(--texto-muted);}
+:where(.perfil-pagina) .toggle {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 42px;
+    height: 24px;}
+:where(.perfil-pagina) .toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;}
+:where(.perfil-pagina) .toggle__pista {
+    position: absolute;
+    inset: 0;
+    background: var(--gris-claro);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: var(--transicion);}
+:where(.perfil-pagina) .toggle__pista::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--blanco);
+    box-shadow: var(--sombra-sm);
+    transition: var(--transicion);}
+:where(.perfil-pagina) .toggle input:checked + .toggle__pista { background: var(--rojo);}
+:where(.perfil-pagina) .toggle input:checked + .toggle__pista::before { transform: translateX(18px);}
+:where(.perfil-pagina) .campo-con-icono {
+  padding-left: 34px !important;}
+:where(.perfil-pagina) select {
+    border: 1px solid #d4d4d4;
+    color: #333333;
+    font-size: 14px;
+    padding: 10px;
+    border-radius: 10px;
+    height: 40px;
+    width: 100%;}
+:where(.perfil-pagina) .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-xs);
+  padding: 10px 24px;
+  border-radius: var(--radio-sm);
+  font-weight: 700;
+  font-size: var(--texto-sm);
+  transition: var(--transicion);}
+:where(.perfil-pagina) .btn-primario {
+  background: var(--rojo);
+  color: var(--blanco);
+  box-shadow: var(--sombra-sm);}
+:where(.perfil-pagina) .btn-primario:hover {
+  background: var(--rojo-hover);
+  transform: translateY(-1px);}/* ══════════════════════════════════════════════════════════
    PerfilUsuario.css
    Todo está limitado a .perfil-pagina para no chocar con los
    estilos del dashboard, el Sidebar o el Header.
@@ -449,7 +544,7 @@
 
 @keyframes perfil-aparecer-modal {
     from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .perfil-pagina .perfil-modal--chico { max-width: 380px; }
@@ -580,3 +675,122 @@
 @media (prefers-reduced-motion: reduce) {
     .perfil-pagina .perfil-modal { animation: none; }
 }
+/* Mensaje de validación bajo un campo (p. ej. edad mínima en la fecha de nacimiento) */
+.perfil-pagina .perfil-campo-error {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rojo);
+}
+
+.perfil-pagina .poliza-link--inactivo { opacity: .55; cursor: not-allowed; }
+.perfil-pagina .poliza-link--inactivo:hover { background: var(--rojo-light); color: var(--rojo); }
+
+/* ── 4.7: el icono va DENTRO del campo ──
+   Una regla heredada (":where(.perfil-pagina) .campo-con-icono { padding-left: 34px !important }") empujaba el
+   input hacia la derecha y dejaba el icono fuera del recuadro. El espacio para el icono lo da el padding-left
+   del propio input/select (arriba), así que el contenedor no lleva padding. */
+.perfil-pagina .campo-con-icono {
+    padding-left: 0 !important;
+}
+
+.perfil-pagina .campo-con-icono > input,
+.perfil-pagina .campo-con-icono > select {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+}
+
+/* ═════════════ Bloque 2.1: perfil compacto (un solo CSS para admin, entrenador y atleta) ═════════════
+   Contenido de ~1080 px centrado; cabecera en una fila; tarjetas en grid de 2 columnas (1 en móvil). */
+.perfil-pagina .perfil-contenedor {
+    max-width: 1080px;
+    margin-inline: auto;
+    gap: 16px;
+}
+
+.perfil-pagina .perfil-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+/* Seguridad y Preferencias pasan a ser celdas del mismo grid */
+.perfil-pagina .perfil-fila-doble { display: contents; }
+
+.perfil-pagina .tarjeta-p {
+    padding: 16px 20px;
+}
+
+.perfil-pagina .tarjeta-p--lateral { align-self: stretch; }
+
+/* Cabecera compacta: avatar pequeño + nombre + rol (+ póliza) en una sola fila */
+.perfil-pagina .tarjeta-p--fila {
+    grid-column: 1 / -1;
+    gap: 12px;
+}
+
+.perfil-pagina .perfil-encabezado-foto { gap: 14px; align-items: center; }
+
+.perfil-pagina .foto-circulo {
+    width: 56px;
+    height: 56px;
+    box-shadow: none;
+}
+
+.perfil-pagina .foto-lapiz { width: 22px; height: 22px; }
+
+.perfil-pagina .perfil-encabezado-info {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.perfil-pagina .perfil-nombre { font-size: 1.15rem; }
+.perfil-pagina .perfil-apellido { font-size: 1.15rem; margin: 0; }
+.perfil-pagina .perfil-insignias { margin: 0; }
+
+.perfil-pagina .seccion-titulo h3 { font-size: 1rem; }
+
+/* Campos: altura moderada */
+.perfil-pagina .form-grupo input,
+.perfil-pagina .form-grupo select {
+    height: 42px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.perfil-pagina .campos-grid { gap: 12px 14px; }
+
+@media (max-width: 800px) {
+    .perfil-pagina .perfil-layout { grid-template-columns: minmax(0, 1fr); }
+    .perfil-pagina .campos-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Información personal y Contactos ocupan las 2 columnas (sus campos ya van en grid de 2) */
+.perfil-pagina .perfil-layout > .tarjeta-p:not(.tarjeta-p--fila) { grid-column: 1 / -1; }
+
+/* ── Bloque 5: nombre y apellido siempre completos y legibles ── */
+.perfil-pagina .perfil-nombre {
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;   /* salto de línea si es largo; nunca se corta con "…" */
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.perfil-pagina .perfil-encabezado-info { min-width: 0; flex: 1 1 220px; }
+
+/* Los iconos van DENTRO del campo: el texto arranca después del icono (padding-left) y se ve completo */
+.perfil-pagina .campo-con-icono input,
+.perfil-pagina .campo-con-icono select {
+    padding-left: 38px;
+    text-overflow: clip;
+}
+
+/* Valor vacío: se muestra "—" (placeholder) con tono claro pero legible, también en modo lectura */
+.perfil-pagina .form-grupo input::placeholder { color: var(--texto-muted); opacity: 1; }
+.perfil-pagina .form-grupo input:disabled::placeholder { color: var(--texto-muted); }

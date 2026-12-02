@@ -4,9 +4,12 @@ import ImplementoRow from "./ImplementoRow";
 import ModalAgregar from "./ModalAgregar";
 import ModalEditar from "./ModalEditar";
 import ModalConfirmarEstado from "./ModalConfirmarEstado";
+import Paginacion, { usePaginacion } from "../../../components/Compartidos/Paginacion";
+
+const POR_PAGINA = 6;
 
 // Componente reútilizable para el filtro elegante
-function FiltroSelectCustom({ label, value, onChange, options }) {
+function FiltroSelectCustom({ label, value, onChange, options, alinearDerecha = false }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -51,7 +54,7 @@ function FiltroSelectCustom({ label, value, onChange, options }) {
         </button>
 
         {open && (
-          <ul className="custom-dropdown-menu">
+          <ul className={`custom-dropdown-menu${alinearDerecha ? " custom-dropdown-menu--derecha" : ""}`}>
             {options.map((opt) => (
               <li
                 key={opt.value}
@@ -86,7 +89,7 @@ export default function ListaImplementos({ onAviso }) {
 
   const modalAgregarRef = useRef(null);
   const modalEditarRef = useRef(null);
-  const modalEstadoRef = useRef(null);
+  const [confirmandoEstado, setConfirmandoEstado] = useState(false); // modal de inhabilitar/habilitar abierto
 
   const cargarImplementos = async () => {
     setCargando(true);
@@ -106,7 +109,7 @@ export default function ListaImplementos({ onAviso }) {
 
   const implementosFiltrados = useMemo(() => {
     return implementos.filter((item) => {
-      const coincideBusqueda = item.nombre.toLowerCase().includes(busqueda.toLowerCase());
+      const coincideBusqueda = `${item.nombre} ${item.codigo ?? ""}`.toLowerCase().includes(busqueda.toLowerCase().trim());
       const coincideTipo = filtroTipo === "todos" || item.tipo.toLowerCase() === filtroTipo;
       const coincideEstado =
         filtroEstado === "todos" ||
@@ -121,6 +124,8 @@ export default function ListaImplementos({ onAviso }) {
     });
   }, [implementos, busqueda, filtroTipo, filtroEstado, filtroCantidad]);
 
+  const pag = usePaginacion(implementosFiltrados, POR_PAGINA, `${busqueda}|${filtroTipo}|${filtroEstado}|${filtroCantidad}`);
+
   const abrirAgregar = () => modalAgregarRef.current.showModal();
 
   const abrirEditar = (implemento) => {
@@ -131,7 +136,7 @@ export default function ListaImplementos({ onAviso }) {
   const pedirCambioEstado = (implemento) => {
     setImplementoSeleccionado(implemento);
     setAccionEstado(implemento.estado === "Disponible" ? "inhabilitar" : "habilitar");
-    modalEstadoRef.current.showModal();
+    setConfirmandoEstado(true);
   };
 
   return (
@@ -182,6 +187,7 @@ export default function ListaImplementos({ onAviso }) {
         {/* Filtro Cantidad (Corregido el estado de filtroCantidad) */}
         <FiltroSelectCustom
           label="Cantidad"
+          alinearDerecha
           value={filtroCantidad}
           onChange={setFiltroCantidad}
           options={[
@@ -217,7 +223,7 @@ export default function ListaImplementos({ onAviso }) {
               <tr><td colSpan={8} className="text-center text-muted py-4">No se encontraron implementos.</td></tr>
             )}
             {!cargando &&
-              implementosFiltrados.map((item) => (
+              pag.visibles.map((item) => (
                 <ImplementoRow
                   key={item.id}
                   implemento={item}
@@ -228,6 +234,7 @@ export default function ListaImplementos({ onAviso }) {
           </tbody>
         </table>
       </div>
+      {!cargando && <Paginacion p={pag} etiqueta="paginación de implementos" />}
 
       <ModalAgregar
         ref={modalAgregarRef}
@@ -245,7 +252,8 @@ export default function ListaImplementos({ onAviso }) {
         }}
       />
       <ModalConfirmarEstado
-        ref={modalEstadoRef}
+        abierto={confirmandoEstado}
+        onCerrar={() => setConfirmandoEstado(false)}
         implemento={implementoSeleccionado}
         accion={accionEstado}
         onConfirmado={() => {

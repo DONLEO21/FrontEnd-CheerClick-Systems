@@ -1,19 +1,9 @@
 import './Header.css';
 import logoClub from '../../assets/icons/Logo-Club.png';
-
-// Dashboard de cada rol. //
-const RUTA_DASHBOARD = {
-  Administrador: '/admin',
-  Entrenador: '/entrenador',
-  Atleta: '/atleta',
-};
+import SelectorRol from './SelectorRol';
+import PanelNotificaciones from './PanelNotificaciones';
 
 function Header({ rol = 'Administrador', onCerrarSesion, onIrInicio }) {
-  const irAInicio = () => {
-    if (onIrInicio) return onIrInicio();
-    window.location.href = RUTA_DASHBOARD[rol] ?? '/';
-  };
-
   return (
     <header className="encabezado" role="banner">
       <div className="encabezado__contenedor d-flex align-items-center justify-content-between h-100 px-3">
@@ -30,25 +20,20 @@ function Header({ rol = 'Administrador', onCerrarSesion, onIrInicio }) {
               </button>
             </li>
             <li>
-              <span className="etiqueta-rol">{rol}</span>
+              <SelectorRol rol={rol} />
             </li>
           </ul>
         </nav>
 
         <div className="encabezado__iconos-logo d-flex align-items-center">
-          <a href="#" className="icono-accion" aria-label="Ver notificaciones">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M10.268 21a2 2 0 0 0 3.464 0" />
-              <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
-            </svg>
-          </a>
+          <PanelNotificaciones />
           <a
             href="#"
             className="icono-accion"
             aria-label="Ir al inicio"
             onClick={(e) => {
               e.preventDefault();
-              irAInicio();
+              onIrInicio?.();
             }}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

@@ -1,12 +1,17 @@
 import TallasChips from "../../../components/Tallas/TallasChips";
 
+import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 export default function ProductoCard({ implemento, onAgregar }) {
   const estrellas = Math.round(implemento.calificacion || 0);
 
   return (
     <article className="tarjeta-producto">
       <div className="producto-imagen">
-        <img src={implemento.imagen} alt={implemento.nombre} />
+        {implemento.imagen ? (
+          <ImagenImplemento src={implemento.imagen} alt={implemento.nombre} />
+        ) : (
+          <span className="producto-sin-imagen">Sin imagen</span>
+        )}
       </div>
       <div className="producto-info">
         <h4>{implemento.nombre}</h4>

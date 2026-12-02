@@ -1,15 +1,10 @@
-import { useNavigate } from 'react-router-dom';
-import Header from "../../../components/Header/Header.jsx";
-import Sidebar from "../../../components/Sidebar/Sidebar.jsx";
 import AvisoToast from "../../../components/AvisoToast";
-import menuAtleta from "../../../data/menuAtleta.js";
-import { supabase } from "../../../services/supabase";
 import useUsuario from "../../../hooks/useUsuario";
 import useAviso from "../../../hooks/useAviso";
 
 import { SquarePen } from 'lucide-react';
 
-import { RUTAS, RUTA_INICIO_ATLETA } from './dashboardAtletaData.js';
+import { RUTAS } from './dashboardAtletaData.js';
 import useDashboardAtleta from './useDashboardAtleta.js';
 
 import TarjetaRendimiento, { TarjetaProgreso } from './TarjetaRendimiento.jsx';
@@ -19,7 +14,6 @@ import TarjetaMensualidades from './TarjetaMensualidades.jsx';
 import TarjetaPqrsAtleta from './TarjetaPqrsAtleta.jsx';
 import SeccionTorneos from './SeccionTorneos.jsx';
 
-import { cerrarSesion as cerrarSesionSistema } from '../../../services/sesion'
 
 import './DashboardAtleta.css';
 
@@ -34,19 +28,10 @@ export default function DashboardAtleta({
 
   const { base, hoy, metricas, pqrsResumen, pagos, proximo, calendario } = useDashboardAtleta(mostrarAviso);
 
-  const navigate = useNavigate()
-  const cerrarSesion = () => cerrarSesionSistema(navigate)
-  const irAInicio = () => { window.location.href = '/'; };
 
   return (
-    <div className="dashboard">
-      <Sidebar items={menuAtleta} activeHref={RUTA_INICIO_ATLETA}
-        onNavigate={(href) => (window.location.href = href)} />
-
-      <div className="dashboard__contenido">
-        <Header rol="Atleta" onCerrarSesion={cerrarSesion} onIrInicio={irAInicio} />
-
-        <main className="panel-atleta">
+    <>
+        <div className="panel-atleta">
           <div className="contenedor">
 
             <section className="bienvenida-atleta" aria-labelledby="titulo-dashboard">
@@ -93,9 +78,8 @@ export default function DashboardAtleta({
               inscritos={base.inscritos}
               onSeleccionar={(id) => onNavigate(RUTAS.torneo(id))} />
           </div>
-        </main>
-      </div>
+        </div>
       <AvisoToast aviso={aviso} />
-    </div>
+    </>
   );
 }
