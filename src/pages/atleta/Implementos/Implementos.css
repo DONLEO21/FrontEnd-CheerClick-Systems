@@ -154,8 +154,6 @@
   margin-top: 3px;}:where(.atl-implementos) .pagina-implementos {
     padding: 28px 24px;
     display: block;
-    background-color: #f0f2f6;
-    min-height: calc(100vh - var(--alto-encabezado));
 }
 
 :where(.atl-implementos) .pagina-implementos h1 {
