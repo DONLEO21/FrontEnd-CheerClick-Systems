@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fechaCorta, parsearFecha, unidadesPedido } from "../../../data/pedidos";
-import { getPedidos, aprobarPedido } from "../../../services/PedidosService";
+import { getPedidos, aprobarPedido, marcarListo } from "../../../services/PedidosService";
 import FiltroSelect from "../../../components/Compartidos/FiltroSelect";
 import ModalVerPedido from "./ModalVerPedido";
 import ModalRechazarPedido from "./ModalRechazarPedido";
@@ -12,6 +12,8 @@ import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 const badgePorEstado = {
   Pendiente: "badge-amarilla",
   Aprobado: "badge-verde",
+  "Listo para entregar": "badge-azul",
+  Entregado: "badge-gris",
   Rechazado: "badge-roja",
   Cancelado: "badge-roja",
 };
@@ -54,6 +56,16 @@ export default function PedidosImplementos({ onAviso }) {
   const pedirRechazo = (p) => {
     setSeleccionado(p);
     modalRechazarRef.current.showModal();
+  };
+
+  const ponerListo = async (p) => {
+    try {
+      await marcarListo(p);
+      cargar();
+      onAviso("Pedido listo para entregar. Se le avisó al atleta.");
+    } catch (err) {
+      onAviso(err.message, "error");
+    }
   };
 
   const aprobar = async (p) => {
@@ -120,6 +132,8 @@ export default function PedidosImplementos({ onAviso }) {
               { value: "Todos", label: "Todos" },
               { value: "Pendiente", label: "Pendiente" },
               { value: "Aprobado", label: "Aprobado" },
+              { value: "Listo para entregar", label: "Listo para entregar" },
+              { value: "Entregado", label: "Entregado" },
               { value: "Rechazado", label: "Rechazado" },
               { value: "Cancelado", label: "Cancelado" },
             ]}
@@ -209,6 +223,17 @@ export default function PedidosImplementos({ onAviso }) {
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0" />
                           </svg>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="ui-accion ui-accion--info"
+                          title="Marcar listo para entregar"
+                          disabled={p.estado !== "Aprobado"}
+                          aria-disabled={p.estado !== "Aprobado"}
+                          onClick={() => ponerListo(p)}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z" /><path d="M3 8v8l9 5 9-5V8" /><path d="M12 13v8" /></svg>
                         </button>
 
                         <button

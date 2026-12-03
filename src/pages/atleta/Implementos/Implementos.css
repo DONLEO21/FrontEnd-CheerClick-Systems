@@ -435,6 +435,18 @@
     border: 1px solid #bbf7d0;
 }
 
+:where(.atl-implementos) .estado-preparacion {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+:where(.atl-implementos) .estado-entregado {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid var(--gris-borde);
+}
+
 :where(.atl-implementos) .estado-rechazado {
     background: #fff1f2;
     color: #e11d48;

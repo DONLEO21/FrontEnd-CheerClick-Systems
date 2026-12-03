@@ -339,6 +339,18 @@
   border-color: #dc354533;
 }
 
+:where(.adm-implementos) .badge-azul {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #1d4ed833;
+}
+
+:where(.adm-implementos) .badge-gris {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #47556933;
+}
+
 :where(.adm-implementos) .badge-amarilla {
   background: var(--ambar-bg-suave);
   color: var(--ambar);
@@ -634,6 +646,16 @@
 :where(.adm-implementos) .badge-estado-aprobado {
   background: var(--verde-claro);
   color: var(--verde);
+}
+
+:where(.adm-implementos) .badge-estado-listo {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+:where(.adm-implementos) .badge-estado-entregado {
+  background: #f1f5f9;
+  color: #475569;
 }
 
 :where(.adm-implementos) .badge-estado-rechazado {
