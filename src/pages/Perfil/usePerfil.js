@@ -46,6 +46,8 @@ export default function usePerfil({ rol, mostrarAviso }) {
   const [guardando, setGuardando] = useState(false);
   const [guardandoFoto, setGuardandoFoto] = useState(false);
   const [errorGuardar, setErrorGuardar] = useState('');
+  // los errores se muestran después del primer intento de guardar
+  const [intentado, setIntentado] = useState(false);
   const [cargandoPerfil, setCargandoPerfil] = useState(() => !leerCache());
 
   const [modal, setModal] = useState(null); // 'foto' | 'confirmar' | null
@@ -72,7 +74,7 @@ export default function usePerfil({ rol, mostrarAviso }) {
         setBorrador(inicial);
         setBloqueos(bloq);
         setCargandoPerfil(false); // el formulario aparece YA
-        // Perfil incompleto (obligatorio): el formulario se abre directamente en modo edición
+        // perfil incompleto: abre directo en edición
         if (almacenSesion.usuario()?.perfilCompleto === false) setEditando(true);
 
         // El certificado (ruta protegida) se descarga después, sin bloquear la pantalla
@@ -98,7 +100,7 @@ export default function usePerfil({ rol, mostrarAviso }) {
 
   const vista = editando ? borrador : datos;
 
-  // Edad mínima según el rol (admin/entrenador ≥ 18, atleta ≥ 5); solo mientras el campo es editable
+  // edad mínima: 18 admin/entrenador, 5 atleta
   const errorFecha = editando && !bloqueos.fechaNacimiento
     ? validarFechaNacimiento(borrador.fechaNacimiento, rol)
     : '';
@@ -108,9 +110,31 @@ export default function usePerfil({ rol, mostrarAviso }) {
     ? (!borrador.nombre?.trim() ? 'El nombre es obligatorio.' : !borrador.apellido?.trim() ? 'El apellido es obligatorio.' : '')
     : '';
 
-  const cambiosUnaVez = CAMPOS_UNA_VEZ.filter(
-    (c) => !bloqueos[c] && borrador[c] !== datos[c]
-  );
+  // el texto de «Otro» también cuenta como cambio de género
+  const cambioUnaVez = (c) => borrador[c] !== datos[c]
+    || (c === 'genero' && borrador.genero === 'otro' && (borrador.generoOtro ?? '').trim() !== (datos.generoOtro ?? '').trim());
+  const cambiosUnaVez = CAMPOS_UNA_VEZ.filter((c) => !bloqueos[c] && cambioUnaVez(c));
+
+  // mismas validaciones que hace el backend
+  const contactosVisibles = borrador.contactos.slice(0, cantidadContactos);
+  const hayContactos = contactosVisibles.some((c) => c.nombre?.trim() || c.apellido?.trim() || c.telefono?.trim());
+  const errores = {};
+  if (editando) {
+    if (borrador.genero === 'otro' && !bloqueos.genero && !borrador.generoOtro?.trim()) errores.generoOtro = 'Escribe tu género.';
+    if (borrador.eps === 'otra' && !borrador.epsOtra?.trim()) errores.epsOtra = 'Escribe el nombre de tu EPS.';
+    errores.contactos = contactosVisibles.map((c) => {
+      const e = {};
+      if (hayContactos) {
+        if (!c.nombre?.trim()) e.nombre = 'Escribe el nombre.';
+        if (!c.apellido?.trim()) e.apellido = 'Escribe el apellido.';
+        if (!c.telefono?.trim()) e.telefono = 'Escribe el teléfono.';
+      }
+      if (c.parentesco === 'Otro' && !c.parentescoOtro?.trim()) e.parentescoOtro = 'Escribe el parentesco.';
+      return e;
+    });
+  }
+  const hayErrores = !!(errores.generoOtro || errores.epsOtra || errores.contactos?.some((e) => Object.keys(e).length > 0));
+  const erroresVisibles = intentado ? errores : {};
 
   /* ---- handlers de edición ---- */
 
@@ -126,11 +150,13 @@ export default function usePerfil({ rol, mostrarAviso }) {
   const activarEdicion = () => {
     setBorrador(datos);
     setErrorGuardar('');
+    setIntentado(false);
     setEditando(true);
   };
 
   const cancelarEdicion = () => {
     setBorrador(datos);
+    setIntentado(false);
     setEditando(false);
   };
 
@@ -172,12 +198,15 @@ export default function usePerfil({ rol, mostrarAviso }) {
       setBloqueos(nuevosBloqueos);
       cache = { datos: actualizado, bloqueos: nuevosBloqueos };
       setEditando(false);
+      setIntentado(false);
       setModal(null);
-      // La cabecera y la sesión muestran el nombre nuevo (renovar-token devuelve el usuario actualizado)
+      // renueva la sesión para que el header muestre el nombre nuevo
       renovarSesion().then(limpiarCacheUsuario).catch(() => limpiarCacheUsuario());
       mostrarAviso('Cambios guardados con éxito', 'ok');
     } catch (err) {
       setErrorGuardar(err.message || 'No pudimos guardar los cambios. Inténtalo de nuevo.');
+      // pudo guardarse una parte: actualiza el banner
+      renovarSesion().catch(() => {});
     } finally {
       setGuardando(false);
     }
@@ -208,6 +237,7 @@ export default function usePerfil({ rol, mostrarAviso }) {
     datos, vista, bloqueos, editando, guardando, guardandoFoto,
     errorGuardar, cargandoPerfil, modal, setModal,
     cantidadContactos, cambiosUnaVez, errorFecha, errorNombre,
+    errores: erroresVisibles, hayErrores, setIntentado,
     cambiar, cambiarContacto, cambiarArchivoEps,
     activarEdicion, cancelarEdicion, confirmarGuardar, guardarFoto,
   };

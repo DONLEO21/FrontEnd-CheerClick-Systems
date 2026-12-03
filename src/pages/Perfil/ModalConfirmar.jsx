@@ -2,7 +2,7 @@ import { Lock } from 'lucide-react';
 import ModalConfirmarBase from '../../components/Compartidos/ModalConfirmar.jsx';
 import { ETIQUETA_CAMPO } from './perfilData.js';
 
-// Confirmación de "Guardar cambios" del perfil: usa el modal compartido y agrega el aviso de campos de un solo cambio
+// confirmación de guardar, con aviso de campos que solo se editan una vez
 export default function ModalConfirmar({ abierto, onCerrar, cambiosUnaVez, errorGuardar, guardando, onConfirmar }) {
   return (
     <ModalConfirmarBase

@@ -1,4 +1,4 @@
-/* ── Estilos de otros módulos que ya afectaban a este (copiados para conservar el aspecto; ver README) ── */
+/* ── estilos copiados de otros módulos ── */
 
 :where(.perfil-pagina) select {
     border: 1px solid #d4d4d4;
@@ -93,18 +93,12 @@
   box-shadow: var(--sombra-sm);}
 :where(.perfil-pagina) .btn-primario:hover {
   background: var(--rojo-hover);
-  transform: translateY(-1px);}/* ══════════════════════════════════════════════════════════
-   PerfilUsuario.css
-   Todo está limitado a .perfil-pagina para no chocar con los
-   estilos del dashboard, el Sidebar o el Header.
+  transform: translateY(-1px);}
 
-   Las variables (--rojo, --texto-muted, --sombra-sm, etc.) las
-   toma de tu styles.css global; aquí NO se redefinen.
-   ══════════════════════════════════════════════════════════ */
+/* Todo va dentro de .perfil-pagina; las variables vienen de global.css */
 
 /* ── contenido principal ─────────────────────────────────── */
-/* .perfil-main usa también .panel-atleta y .contenedor (como el dashboard),
-   así hereda el mismo espacio del sidebar, del header y los márgenes. */
+/* mismos márgenes que el dashboard */
 .perfil-pagina .perfil-main {
     background: var(--gris-fondo);
 }
@@ -120,9 +114,7 @@
 .perfil-pagina .pagina-encabezado h1 { font-size: var(--texto-xl); font-weight: 700; }
 .perfil-pagina .pagina-encabezado__sub { font-size: var(--texto-sm); color: var(--texto-muted); }
 
-/* ── layout: tarjetas apiladas ──────────────────────────────
-   1. cabecera  2. seguridad + preferencias (2 columnas)
-   3. información personal  4. contactos de emergencia          */
+/* ── layout ─────────────────────────────────────────────── */
 .perfil-pagina .perfil-layout {
     display: flex;
     flex-direction: column;
@@ -675,7 +667,7 @@
 @media (prefers-reduced-motion: reduce) {
     .perfil-pagina .perfil-modal { animation: none; }
 }
-/* Mensaje de validación bajo un campo (p. ej. edad mínima en la fecha de nacimiento) */
+/* Error bajo un campo */
 .perfil-pagina .perfil-campo-error {
     display: block;
     margin-top: 4px;
@@ -687,10 +679,7 @@
 .perfil-pagina .poliza-link--inactivo { opacity: .55; cursor: not-allowed; }
 .perfil-pagina .poliza-link--inactivo:hover { background: var(--rojo-light); color: var(--rojo); }
 
-/* ── 4.7: el icono va DENTRO del campo ──
-   Una regla heredada (":where(.perfil-pagina) .campo-con-icono { padding-left: 34px !important }") empujaba el
-   input hacia la derecha y dejaba el icono fuera del recuadro. El espacio para el icono lo da el padding-left
-   del propio input/select (arriba), así que el contenedor no lleva padding. */
+/* el icono va dentro del campo: el padding lo pone el input, no el contenedor */
 .perfil-pagina .campo-con-icono {
     padding-left: 0 !important;
 }
@@ -702,8 +691,7 @@
     min-width: 0;
 }
 
-/* ═════════════ Bloque 2.1: perfil compacto (un solo CSS para admin, entrenador y atleta) ═════════════
-   Contenido de ~1080 px centrado; cabecera en una fila; tarjetas en grid de 2 columnas (1 en móvil). */
+/* ── perfil compacto: grid de 2 columnas (1 en móvil) ── */
 .perfil-pagina .perfil-contenedor {
     max-width: 1080px;
     margin-inline: auto;
@@ -770,7 +758,7 @@
     .perfil-pagina .campos-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Información personal y Contactos ocupan las 2 columnas (sus campos ya van en grid de 2) */
+/* Información personal y Contactos ocupan las 2 columnas */
 .perfil-pagina .perfil-layout > .tarjeta-p:not(.tarjeta-p--fila) { grid-column: 1 / -1; }
 
 /* ── Bloque 5: nombre y apellido siempre completos y legibles ── */
@@ -784,13 +772,26 @@
 
 .perfil-pagina .perfil-encabezado-info { min-width: 0; flex: 1 1 220px; }
 
-/* Los iconos van DENTRO del campo: el texto arranca después del icono (padding-left) y se ve completo */
+/* espacio para el icono */
 .perfil-pagina .campo-con-icono input,
 .perfil-pagina .campo-con-icono select {
     padding-left: 38px;
     text-overflow: clip;
 }
 
-/* Valor vacío: se muestra "—" (placeholder) con tono claro pero legible, también en modo lectura */
+/* placeholder "—" para campos vacíos */
 .perfil-pagina .form-grupo input::placeholder { color: var(--texto-muted); opacity: 1; }
 .perfil-pagina .form-grupo input:disabled::placeholder { color: var(--texto-muted); }
+
+/* Campo «¿Cuál?» */
+.perfil-pagina .perfil-campo-cual {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+.perfil-pagina .perfil-campo-cual label { font-size: 12px; }
+.perfil-pagina .form-grupo input[aria-invalid="true"]:not(:disabled) { border-color: var(--rojo); }
+
+/* Aviso de cambios sin guardar en el banner */
+.perfil-pagina .ui-perfil-banner__pendiente-guardar { font-weight: 700; color: var(--rojo); }

@@ -2,15 +2,15 @@ import {
   User, CreditCard, Mail, Phone, Heart, File, Calendar, VenusAndMars,
 } from 'lucide-react';
 import Campo from './Campo.jsx';
-import { TIPOS_DOCUMENTO, GENEROS, EPS } from './perfilData.js';
+import CampoCual from './CampoCual.jsx';
+import { TIPOS_DOCUMENTO, GENEROS, EPS, MAX_GENERO_OTRO, MAX_EPS_OTRA } from './perfilData.js';
 import { fechaMaximaPermitida } from '../../utils/fechaNacimiento.js';
 import { campoPerfilVacio } from '../../utils/perfilFaltantes.js';
 
 export default function TarjetaInfoPersonal({
-  vista, editando, bloqueos, onCambiar, onCambiarArchivoEps, rol, errorFecha, errorNombre, faltantes = [],
+  vista, editando, bloqueos, onCambiar, onCambiarArchivoEps, rol, errorFecha, errorNombre, faltantes = [], errores = {},
 }) {
-  // Perfil incompleto (obligatorio): el campo que el backend dice que falta lleva asterisco y, mientras siga vacío, borde de acento
-  // y el mensaje «Obligatorio…» debajo
+  // campos que el backend marca como faltantes
   const requerido = (campo) => editando && faltantes.includes(campo);
   const sinLlenar = (campo) => requerido(campo) && campoPerfilVacio(campo, vista);
   const marca = (campo) => (sinLlenar(campo) ? 'Obligatorio para completar tu perfil.' : undefined);
@@ -73,7 +73,16 @@ export default function TarjetaInfoPersonal({
           />
         </Campo>
 
-        <Campo id="genero" label="Género" icono={VenusAndMars} aviso={avisoUnaVez('genero')} error={marca('genero')} requerido={requerido('genero')} faltante={sinLlenar('genero')}>
+        <Campo
+          id="genero" label="Género" icono={VenusAndMars} aviso={avisoUnaVez('genero')} error={marca('genero')} requerido={requerido('genero')} faltante={sinLlenar('genero')}
+          extra={vista.genero === 'otro' && (
+            <CampoCual
+              id="genero-otro" label="¿Cuál?" placeholder="Escribe tu género" maxLength={MAX_GENERO_OTRO}
+              valor={vista.generoOtro} disabled={!editable('genero')} error={errores.generoOtro}
+              onCambiar={(v) => onCambiar('generoOtro', v)}
+            />
+          )}
+        >
           <select
             id="genero" value={vista.genero} disabled={!editable('genero')}
             onChange={(e) => onCambiar('genero', e.target.value)}
@@ -109,7 +118,16 @@ export default function TarjetaInfoPersonal({
           />
         </Campo>
 
-        <Campo id="eps-nombre" label="Nombre de EPS" icono={Heart} error={marca('eps')} requerido={requerido('eps')} faltante={sinLlenar('eps')}>
+        <Campo
+          id="eps-nombre" label="Nombre de EPS" icono={Heart} error={marca('eps')} requerido={requerido('eps')} faltante={sinLlenar('eps')}
+          extra={vista.eps === 'otra' && (
+            <CampoCual
+              id="eps-otra" label="¿Cuál EPS?" placeholder="Escribe el nombre de tu EPS" maxLength={MAX_EPS_OTRA}
+              valor={vista.epsOtra} disabled={!editando} error={errores.epsOtra}
+              onCambiar={(v) => onCambiar('epsOtra', v)}
+            />
+          )}
+        >
           <select
             id="eps-nombre" value={vista.eps} disabled={!editando}
             onChange={(e) => onCambiar('eps', e.target.value)}

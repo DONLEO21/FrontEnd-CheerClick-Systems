@@ -40,8 +40,7 @@ async function traerTodas(estado) {
   return filas
 }
 
-// conAdministradores: Gestión de cuentas los incluye (para editar sus datos y su rol adicional de entrenador);
-// el resto de pantallas (dashboard, solicitudes) solo trabaja con atletas y entrenadores.
+// conAdministradores: solo Gestión de cuentas los necesita
 export async function cargarUsuarios({ conAdministradores = false } = {}) {
   const grupos = await Promise.all(['Pendiente', 'Aprobada', 'Rechazada'].map(traerTodas))
   cache = grupos.flat().map(aFila)
@@ -69,22 +68,26 @@ export async function obtenerDetalleUsuario(id) {
   const perfil = p && {
     tipo_documento: tipoDocDesdeApi(p.tipoDocumento),
     numero_documento: p.numDocumento,
-    genero: generoDesdeApi(p.genero, p.generoOtro),
+    genero: generoDesdeApi(p.genero),
+    genero_otro: p.generoOtro ?? null, // texto de «Otro»
     fecha_nacimiento: p.fechaNacimiento,
     telefono: p.telefono,
     eps: epsDesdeApi(p.eps) || p.eps,
-    tiene_certificado_eps: !!p.tieneCertificadoEps, // el archivo es privado: se pide con el token al verlo o descargarlo
+    eps_otra: p.epsOtra ?? null, // texto de «Otra»
+    tiene_certificado_eps: !!p.tieneCertificadoEps, // privado: se pide con el token
     foto_url: getImageUrl(p.fotoPerfil) || null,
     contactos: (data.contactos ?? []).map((c) => ({
-      nombre: c.nombre, apellido: c.apellido, telefono: c.telefono, parentesco: parentescoDesdeApi(c.parentesco),
+      nombre: c.nombre, apellido: c.apellido, telefono: c.telefono,
+      // si es «Otro», se muestra lo que escribió
+      parentesco: c.parentesco === 'Otro' && c.parentescoOtro ? c.parentescoOtro : parentescoDesdeApi(c.parentesco),
     })),
   }
-  // nivel y plan vienen poblados en data.usuario (backend: dbGetUsuarioConPlan); sirven también para cuentas pendientes y aprobadas
+  // nivel y plan vienen poblados en data.usuario
   const registro = {
     nivel: data.usuario?.nivel?.nombre ?? null,
     plan: data.usuario?.planAsociado?.nombre ?? null,
   }
-  // `ficha` conserva los valores del backend tal cual (los usa el formulario de edición)
+  // ficha: valores del backend tal cual, para el formulario de edición
   return { perfil: perfil ?? null, registro, ficha: { usuario: data.usuario, perfil: p ?? null, contactos: data.contactos ?? [] } }
 }
 
@@ -94,8 +97,7 @@ export const reasignarNivelUsuario = (id, nivel) => usuariosApi.reasignarNivel(i
 export const reasignarPlanUsuario = (id, planAsociado) => usuariosApi.reasignarPlan(id, { planAsociado })
 export const cambiarRolEntrenadorUsuario = (id, activo) => usuariosApi.cambiarRolEntrenador(id, { activo })
 
-// Certificado de EPS (privado): se pide con el token como Blob. El nombre de descarga sigue
-// certificado-eps-{codigo}-{apellido}.{ext} (la extensión sale del tipo real del archivo).
+// certificado privado: se descarga como Blob con el token
 const EXTENSION_POR_TIPO = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' }
 const slug = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 

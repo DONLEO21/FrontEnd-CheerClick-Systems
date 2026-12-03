@@ -34,13 +34,14 @@ export const TIPOS_DOCUMENTO = [
   { value: 'tarjeta', label: 'Tarjeta de identidad' },
   { value: 'pasaporte', label: 'Pasaporte' },
   { value: 'extranjeria', label: 'Cédula de extranjería' },
+  { value: 'registro-civil', label: 'Registro civil' },
 ];
 
+// mismas opciones del backend
 export const GENEROS = [
   { value: 'femenino', label: 'Femenino' },
   { value: 'masculino', label: 'Masculino' },
   { value: 'otro', label: 'Otro' },
-  { value: 'no-decir', label: 'Prefiero no decirlo' },
 ];
 
 export const EPS = [
@@ -54,12 +55,20 @@ export const EPS = [
   { value: 'otra', label: 'Otra' },
 ];
 
+// valores del backend tal cual
 export const PARENTESCOS = [
-  { value: 'madre-padre', label: 'Madre / Padre' },
-  { value: 'tutor', label: 'Tutor' },
-  { value: 'conyuge-pareja', label: 'Cónyuge / Pareja' },
-  { value: 'otro', label: 'Otro' },
+  { value: 'Madre', label: 'Madre' },
+  { value: 'Padre', label: 'Padre' },
+  { value: 'Tutor', label: 'Tutor' },
+  { value: 'Cónyuge', label: 'Cónyuge' },
+  { value: 'Otro', label: 'Otro' },
 ];
+export const PARENTESCO_DEFECTO = 'Madre';
+
+// mismos límites del backend
+export const MAX_GENERO_OTRO = 30;
+export const MAX_EPS_OTRA = 40;
+export const MAX_PARENTESCO_OTRO = 30;
 
 export const MAX_FOTO = 5 * 1024 * 1024; // 5MB
 export const TIPOS_FOTO = ['image/jpeg', 'image/png'];
@@ -72,10 +81,12 @@ export const DATOS_INICIALES = {
   tipoDocumento: 'cedula',
   numeroDocumento: '',
   genero: '',
+  generoOtro: '',
   fechaNacimiento: '',
   correo: '',
   telefono: '',
   eps: '',
+  epsOtra: '',
   certificadoEpsNombre: '',
   certificadoEpsPath: '',
   certificadoEpsUrl: '',
@@ -83,8 +94,8 @@ export const DATOS_INICIALES = {
   nivel: '',
   planMensualidad: '',
   contactos: [
-    { nombre: '', apellido: '', telefono: '', parentesco: 'madre-padre' },
-    { nombre: '', apellido: '', telefono: '', parentesco: 'madre-padre' },
+    { nombre: '', apellido: '', telefono: '', parentesco: 'Madre', parentescoOtro: '' },
+    { nombre: '', apellido: '', telefono: '', parentesco: 'Madre', parentescoOtro: '' },
   ],
 };
 
