@@ -379,6 +379,22 @@
   color: var(--gris-suave);
 }
 
+/* Novedad sin leer: punto rojo y título en negrita; al abrirla se queda en la lista sin la marca */
+:where(.adm-dashboard) .lista-novedades__item--nueva .lista-novedades__texto h3 {
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+:where(.adm-dashboard) .lista-novedades__punto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--rojo);
+  vertical-align: middle;
+}
+
 /* enlace "Ver todas" (solo aparece si hay más de 3) */
 :where(.adm-dashboard) .enlace-ver-todas {
   display: inline-flex;

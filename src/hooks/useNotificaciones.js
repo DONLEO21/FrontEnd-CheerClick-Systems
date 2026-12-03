@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   listarNotificaciones, contarNotificacionesSinLeer, marcarNotificacionLeida, marcarTodasLeidas,
+  EVENTO_NOTIFICACIONES_LEIDAS,
 } from '../services/notificacionesService'
 
 // Intervalo del polling del contador (supuesto: 60 s). Se pausa con la pestaña oculta.
@@ -56,6 +57,22 @@ export default function useNotificaciones() {
       clearInterval(id)
       document.removeEventListener('visibilitychange', alVolver)
     }
+  }, [refrescarContador])
+
+  // Leídas desde otra parte (p. ej. la tarjeta Novedades del dashboard): la lista y la insignia se actualizan al instante
+  useEffect(() => {
+    const alLeer = (e) => {
+      const { id, todas } = e.detail ?? {}
+      if (todas) {
+        setItems((prev) => prev.map((x) => ({ ...x, leida: true })))
+        setSinLeer(0)
+      } else if (id) {
+        setItems((prev) => prev.map((x) => (x.id === id ? { ...x, leida: true } : x)))
+        refrescarContador()
+      }
+    }
+    window.addEventListener(EVENTO_NOTIFICACIONES_LEIDAS, alLeer)
+    return () => window.removeEventListener(EVENTO_NOTIFICACIONES_LEIDAS, alLeer)
   }, [refrescarContador])
 
   const leer = useCallback(async (n) => {

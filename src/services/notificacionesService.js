@@ -22,5 +22,20 @@ export async function contarNotificacionesSinLeer() {
   return r.data?.sinLeer ?? 0
 }
 
-export const marcarNotificacionLeida = (id) => notificacionesApi.marcarLeida(id)
-export const marcarTodasLeidas = () => notificacionesApi.marcarTodasLeidas()
+// Aviso global al marcar como leídas: la campanita y la tarjeta Novedades del dashboard se ponen al día al instante,
+// sin importar desde cuál de las dos se hizo. detail: { id } o { todas: true }
+export const EVENTO_NOTIFICACIONES_LEIDAS = 'notificaciones:leidas'
+const avisarLeidas = (detail) => {
+  try { window.dispatchEvent(new CustomEvent(EVENTO_NOTIFICACIONES_LEIDAS, { detail })) } catch { /* sin ventana (pruebas) */ }
+}
+
+export async function marcarNotificacionLeida(id) {
+  const r = await notificacionesApi.marcarLeida(id)
+  avisarLeidas({ id })
+  return r
+}
+export async function marcarTodasLeidas() {
+  const r = await notificacionesApi.marcarTodasLeidas()
+  avisarLeidas({ todas: true })
+  return r
+}
