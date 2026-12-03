@@ -295,12 +295,17 @@
   color: var(--gris-texto);
 }
 
+/* contain para que no se recorte el producto */
 :where(.adm-implementos) .img-producto {
-  width: 42px;
-  height: 42px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: var(--gris-fondo-suave);
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  object-fit: contain;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--gris-borde-claro, #ececec);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 :where(.adm-implementos) .img-modal {
