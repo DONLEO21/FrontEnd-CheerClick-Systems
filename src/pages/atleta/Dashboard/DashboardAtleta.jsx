@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import AvisoToast from "../../../components/Compartidos/AvisoToast";
 import useUsuario from "../../../hooks/useUsuario";
 import useAviso from "../../../hooks/useAviso";
+import useEstadoSesion from "../../../hooks/useEstadoSesion";
 
 import { SquarePen } from 'lucide-react';
 
@@ -29,6 +30,7 @@ export default function DashboardAtleta({
   const nombreCompleto = usuario.nombre || (usuario.cargando ? '' : nombreAtleta);
   const primerNombre = nombreCompleto.split(' ')[0];
   const { aviso, mostrarAviso } = useAviso();
+  const { perfilCompleto } = useEstadoSesion();
 
   const { base, hoy, metricas, pqrsResumen, pagos, proximo, cargando, error, recargar, calendario } = useDashboardAtleta(mostrarAviso);
 
@@ -48,7 +50,9 @@ export default function DashboardAtleta({
               </section>
             )}
 
-            {!cargando && error && <EstadoError mensaje={error} onReintentar={recargar} />}
+            {!cargando && error && (perfilCompleto
+              ? <EstadoError mensaje={error} onReintentar={recargar} />
+              : <p className="ui-vacio">Completa tu perfil para ver tu resumen.</p>)}
 
             {!cargando && !error && (
             <>

@@ -5,7 +5,7 @@ import Header from '../components/Header/Header';
 import ModalBienvenidaPerfil from '../components/Compartidos/ModalBienvenidaPerfil';
 import { bienvenidaPendiente } from '../utils/bienvenidaPerfil';
 import ModalPerfilIncompleto from '../components/Compartidos/ModalPerfilIncompleto';
-import { almacenSesion } from '../api/client';
+import { almacenSesion, EVENTO_PERFIL_BLOQUEADO } from '../api/client';
 import { camposFaltantesPerfil, irACampoPerfil } from '../utils/perfilFaltantes';
 import { nombreDeRuta } from '../constants/titulosRutas';
 import { cerrarSesion } from '../services/sesion';
@@ -44,6 +44,19 @@ function PanelLayout({ items, rol, inicioHref = '/' }) {
   useEffect(() => {
     if (pedidoPorUrl) navigate(pathname + search, { replace: true, state: null });
   }, [pedidoPorUrl, pathname, search, navigate]);
+
+  // el backend bloqueó datos de esta pantalla: se avisa una vez por pantalla, no en cada petición
+  const avisadoEn = useRef(null);
+  useEffect(() => {
+    const alBloquear = () => {
+      const enPerfil = pathname.toLowerCase().replace(/\/+$/, '') === `${inicioHref}/perfil`;
+      if (enPerfil || bienvenidaPendiente() || avisadoEn.current === pathname) return;
+      avisadoEn.current = pathname;
+      setModuloBloqueado(nombreDeRuta(pathname) ?? 'esta sección');
+    };
+    window.addEventListener(EVENTO_PERFIL_BLOQUEADO, alBloquear);
+    return () => window.removeEventListener(EVENTO_PERFIL_BLOQUEADO, alBloquear);
+  }, [pathname, inicioHref]);
 
   const pedirModulo = (item) => {
     if (bienvenidaPendiente()) return;

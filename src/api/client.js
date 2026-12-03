@@ -47,6 +47,9 @@ const avisarCambioDeSesion = () => {
   try { window.dispatchEvent(new Event(EVENTO_SESION)); } catch { /* sin ventana (pruebas) */ }
 };
 
+// el backend bloqueó una petición por perfil incompleto: el layout abre el modal
+export const EVENTO_PERFIL_BLOQUEADO = 'cheerclick:perfil-bloqueado';
+
 export const almacenSesion = {
   token() {
     try { return localStorage.getItem(TOKEN_STORAGE_KEY); } catch { return null; }
@@ -171,8 +174,14 @@ apiClient.interceptors.response.use(
     if (import.meta.env.DEV) console.error('[api]', config?.method?.toUpperCase(), config?.url, response.status, cuerpo);
     if (response.status === 401 && !esRutaPublica(config)) sesionExpirada();
     // Guardias del backend: NO cierran la sesión; marcan el estado y la interfaz lleva al usuario a la pantalla que corresponde
-    if (response.status === 403 && cuerpo?.code === 'CAMBIO_CLAVE_REQUERIDO') almacenSesion.actualizar({ debeCambiarClave: true });
-    if (response.status === 403 && cuerpo?.code === 'PERFIL_INCOMPLETO') almacenSesion.actualizar({ perfilCompleto: false, camposFaltantes: cuerpo.camposFaltantes ?? [] });
+    // el backend usa `code` o `codigo` según el guardia
+    const codigo = cuerpo?.code ?? cuerpo?.codigo;
+    if (response.status === 403 && codigo === 'CAMBIO_CLAVE_REQUERIDO') almacenSesion.actualizar({ debeCambiarClave: true });
+    if (response.status === 403 && codigo === 'PERFIL_INCOMPLETO') {
+      const camposFaltantes = cuerpo.camposFaltantes ?? almacenSesion.usuario()?.camposFaltantes ?? [];
+      almacenSesion.actualizar({ perfilCompleto: false, camposFaltantes });
+      try { window.dispatchEvent(new Event(EVENTO_PERFIL_BLOQUEADO)); } catch { /* sin ventana */ }
+    }
     throw new ApiError(mensajeDe(cuerpo, response.status), response.status, cuerpo);
   },
 );
