@@ -16,7 +16,7 @@ const aPedido = (s) => ({
     talla: l.talla,
     cantidad: l.cantidad,
     precioUnitario: l.precioUnitario,
-    resenaEnviada: !!s.tieneResena,
+    resenaEnviada: !!l.tieneResena,
   })),
   total: s.total ?? 0,
   // El pago del pedido (/api/solicitud lo devuelve poblado): método, comprobante y estado del pago
@@ -66,7 +66,7 @@ export const aprobarPedido = (pedido) => cambiar(pedido, { condicion: 'Aprobado'
 export const marcarListo = (pedido) => cambiar(pedido, { condicion: 'Listo para entregar' })
 export const rechazarPedido = (pedido, motivo) => cambiar(pedido, { condicion: 'Rechazado', motivoRechazo: motivo })
 
-// El backend marca "reseñado" solo al crear la reseña del pedido: no hay nada más que guardar.
+// El backend marca "reseñado" solo al crear la reseña del producto: no hay nada más que guardar.
 export async function marcarResenaEnviada() {
   return null
 }

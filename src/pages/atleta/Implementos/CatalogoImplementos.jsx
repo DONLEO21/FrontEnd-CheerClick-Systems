@@ -133,7 +133,10 @@ export default function CatalogoImplementos({ onAviso }) {
           {resenas.map((r) => (
             <div className="bloque-comentario" key={r.id}>
               <div className="comentario-meta">
-                <span className="nombre-usuario">{r.atleta}</span>
+                <span className="nombre-usuario">
+                  {r.atleta}
+                  {r.implementoNombre && <small className="comentario-producto">{r.implementoNombre}</small>}
+                </span>
                 <div className="estrellas-opinion" aria-label={`${r.calificacion} estrellas`}>
                   {Array.from({ length: 5 }, (_, i) => (
                     <span key={i} className={i < r.calificacion ? "estrella-llena" : "estrella-vacia"}>★</span>

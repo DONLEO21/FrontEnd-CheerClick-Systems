@@ -92,7 +92,7 @@ export default function ResenasImplementos() {
 
   const opcionesProducto = useMemo(() => {
     const mapa = new Map();
-    resenas.forEach((r) => mapa.set(r.implementoId, r.implementoNombre));
+    resenas.filter((r) => r.implementoId).forEach((r) => mapa.set(r.implementoId, r.implementoNombre));
     return [
       { value: "todos", label: "Todos" },
       ...[...mapa].map(([value, label]) => ({ value, label })),

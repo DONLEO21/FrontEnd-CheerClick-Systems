@@ -1051,6 +1051,13 @@
     font-size: 12px;
 }
 
+:where(.atl-implementos) .comentario-producto {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--rojo);
+}
+
 :where(.atl-implementos) .comentario-texto {
     font-size: 0.88rem;
     color: var(--gris-texto);
