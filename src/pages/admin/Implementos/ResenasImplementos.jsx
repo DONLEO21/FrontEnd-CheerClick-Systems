@@ -3,6 +3,9 @@ import { getResenas } from "../../../services/ResenaService";
 import { getImplementos } from "../../../services/ImplementosService";
 import { fechaCorta, parsearFecha } from "../../../data/pedidos";
 import FiltroSelect from "../../../components/Compartidos/FiltroSelect";
+import Paginacion, { usePaginacion } from "../../../components/Compartidos/Paginacion";
+
+const POR_PAGINA = 6;
 
 import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 function Estrellas({ valor }) {
@@ -119,6 +122,8 @@ export default function ResenasImplementos() {
     });
   }, [resenas, busqueda, filtroProducto, filtroCalificacion, orden]);
 
+  const pag = usePaginacion(filtradas, POR_PAGINA, `${busqueda}|${filtroProducto}|${filtroCalificacion}|${orden}`);
+
   return (
     <>
       {error && <div className="alert alert-danger py-2">{error}</div>}
@@ -207,7 +212,7 @@ export default function ResenasImplementos() {
               <tr><td colSpan={5} className="text-center text-muted py-4">No hay reseñas para mostrar.</td></tr>
             )}
             {!cargando &&
-              filtradas.map((r) => (
+              pag.visibles.map((r) => (
                 <tr key={r.id}>
                   <td>
                     <div className="celda-productos">
@@ -236,6 +241,7 @@ export default function ResenasImplementos() {
           </tbody>
         </table>
       </div>
+      {!cargando && <Paginacion p={pag} etiqueta="paginación de reseñas" />}
     </>
   );
 }

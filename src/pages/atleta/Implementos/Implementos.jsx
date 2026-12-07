@@ -27,7 +27,7 @@ function PaginaImplementos() {
   };
 
   return (
-    <div className="pagina-implementos">
+    <div className="pagina-implementos implementos-pagina">
       <div className="cabecera-implementos">
         <div>
           <h1>Implementos Deportivos</h1>

@@ -27,7 +27,7 @@ const aPedido = (s) => ({
   comprobante: s.pago?.comprobante ?? '',
   estadoPago: s.pago?.estado ?? '',
   codigoPago: s.pago?.codigo ?? '',
-  estado: s.condicion, // Pendiente | Aprobado | Entregado | Cancelado | Rechazado
+  estado: s.condicion, // Pendiente | Aprobado | Listo para entregar | Entregado | Cancelado | Rechazado
   motivoRechazo: s.motivoRechazo ?? '',
   recibido: s.condicion === 'Entregado',
 })
@@ -63,6 +63,7 @@ const cambiar = async (pedido, cuerpo) => {
 export const cancelarPedido = (pedido) => cambiar(pedido, { condicion: 'Cancelado' })
 export const marcarRecibido = (pedido) => cambiar(pedido, { condicion: 'Entregado' })
 export const aprobarPedido = (pedido) => cambiar(pedido, { condicion: 'Aprobado' })
+export const marcarListo = (pedido) => cambiar(pedido, { condicion: 'Listo para entregar' })
 export const rechazarPedido = (pedido, motivo) => cambiar(pedido, { condicion: 'Rechazado', motivoRechazo: motivo })
 
 // El backend marca "reseñado" solo al crear la reseña del pedido: no hay nada más que guardar.

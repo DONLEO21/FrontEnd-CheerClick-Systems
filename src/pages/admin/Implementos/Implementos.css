@@ -295,12 +295,17 @@
   color: var(--gris-texto);
 }
 
+/* contain para que no se recorte el producto */
 :where(.adm-implementos) .img-producto {
-  width: 42px;
-  height: 42px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: var(--gris-fondo-suave);
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  object-fit: contain;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--gris-borde-claro, #ececec);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 :where(.adm-implementos) .img-modal {
@@ -332,6 +337,18 @@
   background: var(--rojo-bootstrap-bg);
   color: var(--rojo-bootstrap);
   border-color: #dc354533;
+}
+
+:where(.adm-implementos) .badge-azul {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #1d4ed833;
+}
+
+:where(.adm-implementos) .badge-gris {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #47556933;
 }
 
 :where(.adm-implementos) .badge-amarilla {
@@ -629,6 +646,16 @@
 :where(.adm-implementos) .badge-estado-aprobado {
   background: var(--verde-claro);
   color: var(--verde);
+}
+
+:where(.adm-implementos) .badge-estado-listo {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+:where(.adm-implementos) .badge-estado-entregado {
+  background: #f1f5f9;
+  color: #475569;
 }
 
 :where(.adm-implementos) .badge-estado-rechazado {
@@ -1193,4 +1220,9 @@
 :where(.adm-implementos) .search-box:has(input[placeholder^="Buscar por producto"]) {
   flex: 1 1 340px;
   max-width: 460px;
+}
+
+/* espacio al final para que se vea el borde de la tabla */
+.implementos-pagina {
+  padding-bottom: var(--espacio-lg, 32px);
 }

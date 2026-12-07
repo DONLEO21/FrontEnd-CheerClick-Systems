@@ -8,7 +8,7 @@ export const TALLAS_POR_GRUPO = {
 
 // Nombre que se muestra en pantalla para cada grupo
 export const ETIQUETA_GRUPO = {
-  Ninas: "Niñas",
+  Ninas: "Infantil",
   Adolescentes: "Adolescentes",
   Calzado: "Calzado",
   Unica: "Talla única",

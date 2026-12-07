@@ -4,6 +4,9 @@ import ImplementoRow from "./ImplementoRow";
 import ModalAgregar from "./ModalAgregar";
 import ModalEditar from "./ModalEditar";
 import ModalConfirmarEstado from "./ModalConfirmarEstado";
+import Paginacion, { usePaginacion } from "../../../components/Compartidos/Paginacion";
+
+const POR_PAGINA = 6;
 
 // Componente reútilizable para el filtro elegante
 function FiltroSelectCustom({ label, value, onChange, options, alinearDerecha = false }) {
@@ -121,6 +124,8 @@ export default function ListaImplementos({ onAviso }) {
     });
   }, [implementos, busqueda, filtroTipo, filtroEstado, filtroCantidad]);
 
+  const pag = usePaginacion(implementosFiltrados, POR_PAGINA, `${busqueda}|${filtroTipo}|${filtroEstado}|${filtroCantidad}`);
+
   const abrirAgregar = () => modalAgregarRef.current.showModal();
 
   const abrirEditar = (implemento) => {
@@ -218,7 +223,7 @@ export default function ListaImplementos({ onAviso }) {
               <tr><td colSpan={8} className="text-center text-muted py-4">No se encontraron implementos.</td></tr>
             )}
             {!cargando &&
-              implementosFiltrados.map((item) => (
+              pag.visibles.map((item) => (
                 <ImplementoRow
                   key={item.id}
                   implemento={item}
@@ -229,6 +234,7 @@ export default function ListaImplementos({ onAviso }) {
           </tbody>
         </table>
       </div>
+      {!cargando && <Paginacion p={pag} etiqueta="paginación de implementos" />}
 
       <ModalAgregar
         ref={modalAgregarRef}

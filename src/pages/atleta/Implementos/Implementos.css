@@ -154,8 +154,6 @@
   margin-top: 3px;}:where(.atl-implementos) .pagina-implementos {
     padding: 28px 24px;
     display: block;
-    background-color: #f0f2f6;
-    min-height: calc(100vh - var(--alto-encabezado));
 }
 
 :where(.atl-implementos) .pagina-implementos h1 {
@@ -435,6 +433,18 @@
     border: 1px solid #bbf7d0;
 }
 
+:where(.atl-implementos) .estado-preparacion {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+:where(.atl-implementos) .estado-entregado {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid var(--gris-borde);
+}
+
 :where(.atl-implementos) .estado-rechazado {
     background: #fff1f2;
     color: #e11d48;
@@ -557,6 +567,7 @@
 }
 
 :where(.atl-implementos) .modal-tarjeta-producto {
+    flex-shrink: 0;
     border: 1.5px solid var(--gris-borde);
     border-radius: var(--radio);
     padding: 14px;
@@ -1891,3 +1902,8 @@
 }
 
 :where(.atl-implementos) .producto-sin-imagen { color: #9aa3b2; font-size: 14px; font-weight: 600; }
+
+/* espacio al final para que se vea el borde de la tabla */
+.implementos-pagina {
+  padding-bottom: var(--espacio-lg, 32px);
+}

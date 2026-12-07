@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import useNotificaciones from '../../hooks/useNotificaciones'
 
-const ETIQUETA = { seguridad: 'Seguridad', perfil: 'Perfil', cuenta: 'Cuenta', pago: 'Pagos' }
+const ETIQUETA = { seguridad: 'Seguridad', perfil: 'Perfil', cuenta: 'Cuenta', pago: 'Pagos', pedido: 'Pedidos' }
 
 // Fecha relativa en español ("Hace 5 min", "Hace 2 h", "Ayer" o la fecha)
 const hace = (iso) => {

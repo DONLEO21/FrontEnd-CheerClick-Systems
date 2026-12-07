@@ -11,13 +11,15 @@ import FormularioResena from "./FormularioResena";
 import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 const claseEstado = {
   Pendiente: "estado-pendiente",
-  Aprobado: "estado-listo",
+  Aprobado: "estado-preparacion",
+  "Listo para entregar": "estado-listo",
+  Entregado: "estado-entregado",
   Rechazado: "estado-rechazado",
   Cancelado: "estado-cancelado",
 };
 
-const etiquetaEstado = (p) =>
-  p.estado === "Aprobado" ? (p.recibido ? "Recibido" : "Listo para entregar") : p.estado;
+const ETIQUETA_ESTADO = { Aprobado: "En preparación", Entregado: "Recibido" };
+const etiquetaEstado = (p) => ETIQUETA_ESTADO[p.estado] ?? p.estado;
 
 export default function MisPedidos({ onAviso }) {
   const [pedidos, setPedidos] = useState([]);
@@ -104,7 +106,9 @@ export default function MisPedidos({ onAviso }) {
             options={[
               { value: "todos", label: "Todos" },
               { value: "pendiente", label: "Pendiente" },
-              { value: "aprobado", label: "Aprobado" },
+              { value: "aprobado", label: "En preparación" },
+              { value: "listo para entregar", label: "Listo para entregar" },
+              { value: "entregado", label: "Recibido" },
               { value: "rechazado", label: "Rechazado" },
               { value: "cancelado", label: "Cancelado" },
             ]}
@@ -156,7 +160,7 @@ export default function MisPedidos({ onAviso }) {
                       <span className="pedido-item-total">{formatoCOP(item.precioUnitario * item.cantidad)}</span>
                     </div>
 
-                    {p.estado === "Aprobado" && p.recibido && (
+                    {p.estado === "Entregado" && (
                       item.resenaEnviada ? (
                         <span className="pedido-resena-ok">✓ Reseña enviada</span>
                       ) : (
@@ -188,14 +192,14 @@ export default function MisPedidos({ onAviso }) {
                   <span>Total</span>
                   <strong>{formatoCOP(totalPedido(p))}</strong>
                 </div>
-                {(p.estado === "Pendiente" || (p.estado === "Aprobado" && !p.recibido)) && (
+                {(p.estado === "Pendiente" || p.estado === "Listo para entregar") && (
                   <div className="pedido-acciones">
                     {p.estado === "Pendiente" && (
                       <button type="button" className="btn-cancelar-pedido" onClick={() => pedirCancelar(p)}>
                         Cancelar pedido
                       </button>
                     )}
-                    {p.estado === "Aprobado" && !p.recibido && (
+                    {p.estado === "Listo para entregar" && (
                       <button type="button" className="label-marcar-recibido" onClick={() => handleMarcarRecibido(p)}>
                         Marcar como recibido
                       </button>

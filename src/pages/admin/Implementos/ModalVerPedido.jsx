@@ -8,6 +8,8 @@ import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 const badgeEstado = {
   Pendiente: "badge-estado-pendiente",
   Aprobado: "badge-estado-aprobado",
+  "Listo para entregar": "badge-estado-listo",
+  Entregado: "badge-estado-entregado",
   Rechazado: "badge-estado-rechazado",
   Cancelado: "badge-estado-rechazado",
 };

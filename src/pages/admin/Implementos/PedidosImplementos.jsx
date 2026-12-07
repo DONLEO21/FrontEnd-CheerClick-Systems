@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fechaCorta, parsearFecha, unidadesPedido } from "../../../data/pedidos";
-import { getPedidos, aprobarPedido } from "../../../services/PedidosService";
+import { getPedidos, aprobarPedido, marcarListo } from "../../../services/PedidosService";
 import FiltroSelect from "../../../components/Compartidos/FiltroSelect";
 import ModalVerPedido from "./ModalVerPedido";
 import ModalRechazarPedido from "./ModalRechazarPedido";
+import Paginacion, { usePaginacion } from "../../../components/Compartidos/Paginacion";
+
+const POR_PAGINA = 6;
 
 import ImagenImplemento from "../../../components/Compartidos/ImagenImplemento";
 const badgePorEstado = {
   Pendiente: "badge-amarilla",
   Aprobado: "badge-verde",
+  "Listo para entregar": "badge-azul",
+  Entregado: "badge-gris",
   Rechazado: "badge-roja",
   Cancelado: "badge-roja",
 };
@@ -53,6 +58,16 @@ export default function PedidosImplementos({ onAviso }) {
     modalRechazarRef.current.showModal();
   };
 
+  const ponerListo = async (p) => {
+    try {
+      await marcarListo(p);
+      cargar();
+      onAviso("Pedido listo para entregar. Se le avisó al atleta.");
+    } catch (err) {
+      onAviso(err.message, "error");
+    }
+  };
+
   const aprobar = async (p) => {
     try {
       await aprobarPedido(p);
@@ -89,6 +104,8 @@ export default function PedidosImplementos({ onAviso }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [pedidos, busqueda, filtroEstado, filtroFecha]);
 
+  const pag = usePaginacion(pedidosFiltrados, POR_PAGINA, `${busqueda}|${filtroEstado}|${JSON.stringify(filtroFecha)}`);
+
   return (
     <>
       {error && <div className="alert alert-danger py-2">{error}</div>}
@@ -115,6 +132,8 @@ export default function PedidosImplementos({ onAviso }) {
               { value: "Todos", label: "Todos" },
               { value: "Pendiente", label: "Pendiente" },
               { value: "Aprobado", label: "Aprobado" },
+              { value: "Listo para entregar", label: "Listo para entregar" },
+              { value: "Entregado", label: "Entregado" },
               { value: "Rechazado", label: "Rechazado" },
               { value: "Cancelado", label: "Cancelado" },
             ]}
@@ -155,7 +174,7 @@ export default function PedidosImplementos({ onAviso }) {
               <tr><td colSpan={7} className="text-center text-muted py-4">No hay pedidos.</td></tr>
             )}
             {!cargando &&
-              pedidosFiltrados.map((p) => {
+              pag.visibles.map((p) => {
                 const items = p.items ?? [];
                 const primero = items[0];
                 return (
@@ -208,6 +227,17 @@ export default function PedidosImplementos({ onAviso }) {
 
                         <button
                           type="button"
+                          className="ui-accion ui-accion--info"
+                          title="Marcar listo para entregar"
+                          disabled={p.estado !== "Aprobado"}
+                          aria-disabled={p.estado !== "Aprobado"}
+                          onClick={() => ponerListo(p)}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z" /><path d="M3 8v8l9 5 9-5V8" /><path d="M12 13v8" /></svg>
+                        </button>
+
+                        <button
+                          type="button"
                           className={`ui-accion ui-accion--rechazar${p.estado === "Entregado" ? " ui-accion--bloqueada" : ""}`}
                           title="Rechazar"
                           disabled={p.estado !== "Pendiente"}
@@ -226,6 +256,7 @@ export default function PedidosImplementos({ onAviso }) {
           </tbody>
         </table>
       </div>
+      {!cargando && <Paginacion p={pag} etiqueta="paginación de pedidos" />}
 
       <ModalVerPedido ref={modalVerRef} pedido={seleccionado} />
       <ModalRechazarPedido
