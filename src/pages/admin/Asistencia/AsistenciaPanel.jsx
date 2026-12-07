@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import FilaAtleta from "./FilaAtleta";
 import ResumenCards from "./ResumenCards";
 import ModalAviso from "../../../components/Compartidos/ModalAviso";
+import ModalConfirmar from "../../../components/Compartidos/ModalConfirmar";
 import ModalConsultar from "./ModalConsultar";
 import EstadoError from "../../../components/Compartidos/EstadoError";
 import {
@@ -9,8 +10,15 @@ import {
   obtenerRegistrosDia,
   guardarAsistenciaDia,
 } from "../../../services/asistenciaService";
-import { fechaHoyISO, formatearFechaCorta, formatearFechaLarga } from "../../../services/data";
+import { fechaHoyISO, formatearFechaLarga } from "../../../services/data";
 import "./Asistencia.css";
+
+// responsable del cambio mas reciente del dia
+const ultimoCambioDe = (registros) =>
+  registros.filter((r) => r.responsable).sort((a, b) => b.actualizado.localeCompare(a.actualizado))[0] ?? null;
+
+const textoFechaHora = (valor) =>
+  new Date(valor).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" });
 
 export default function AsistenciaPanel({ niveles = [], subtitulo }) {
   const [nivelActivoId, setNivelActivoId] = useState(niveles?.[0]?.id ?? null);
@@ -28,7 +36,12 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
   const [resultado, setResultado] = useState(null); // aviso compacto: { tipo, titulo, mensaje }
   const [consultarAbierto, setConsultarAbierto] = useState(false);
 
+  const [confirmando, setConfirmando] = useState(false);
+  const [ultimoCambio, setUltimoCambio] = useState(null);
+
   const fechaHoy = fechaHoyISO();
+  const [fecha, setFecha] = useState(fechaHoy);
+  const esHoy = fecha === fechaHoy;
 
   const nivelActivoIdEfectivo = niveles.some((n) => n.id === nivelActivoId)
     ? nivelActivoId
@@ -42,18 +55,24 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
     setError("");
 
     Promise.all([
-      obtenerAtletasPorNivel(nivelActivoIdEfectivo),
-      obtenerRegistrosDia(nivelActivoIdEfectivo, fechaHoy),
+      obtenerAtletasPorNivel(nivelActivoIdEfectivo, fecha),
+      obtenerRegistrosDia(nivelActivoIdEfectivo, fecha),
     ])
-      .then(([listaAtletas, registrosHoy]) => {
+      .then(([listaAtletas, registrosDia]) => {
         if (cancelado) return;
         setAtletas(listaAtletas);
         const mapaEstados = {};
-        registrosHoy.forEach((r) => {
+        // los que avisaron y ya tienen la justificacion aprobada salen marcados
+        listaAtletas.forEach((a) => {
+          if (esHoy && a.aviso?.estado === "aprobada") mapaEstados[a.id] = { estado: "justificado", motivo: a.aviso.motivo };
+        });
+        registrosDia.forEach((r) => {
           mapaEstados[r.atletaId] = { estado: r.estado, motivo: r.motivo ?? "" };
         });
         setEstados(mapaEstados);
-        setGuardada(listaAtletas.length > 0 && registrosHoy.length >= listaAtletas.length);
+        setUltimoCambio(ultimoCambioDe(registrosDia));
+        // en dias anteriores puede haber atletas que todavia no estaban en el nivel
+        setGuardada(registrosDia.length > 0 && (!esHoy || registrosDia.length >= listaAtletas.length));
       })
       .catch((e) => {
         // Se muestra el mensaje REAL del backend (permiso, nivel inactivo…), no uno genérico de conexión
@@ -67,16 +86,17 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
       });
 
     return () => { cancelado = true; };
-  }, [nivelActivoIdEfectivo, fechaHoy, recarga]);
+  }, [nivelActivoIdEfectivo, fecha, esHoy, recarga]);
 
   const resumen = useMemo(() => {
-    const valores = Object.values(estados);
+    const valores = atletas.map((a) => estados[a.id]).filter(Boolean);
     const presentes = valores.filter((e) => e.estado === "presente").length;
     const inpuntuales = valores.filter((e) => e.estado === "inpuntual").length;
     const faltas = valores.filter((e) => e.estado === "falta").length;
+    const justificados = valores.filter((e) => e.estado === "justificado").length;
     const total = atletas.length;
     const porcentaje = total ? Math.round(((presentes + inpuntuales) / total) * 100) : 0;
-    return { presentes, inpuntuales, faltas, total, porcentaje };
+    return { presentes, inpuntuales, faltas, justificados, sinMarcar: total - valores.length, total, porcentaje };
   }, [estados, atletas]);
 
   const atletasFiltrados = useMemo(() => {
@@ -117,20 +137,22 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
       await confirmarGuardado();
     } finally {
       setGuardando(false);
+      setConfirmando(false);
     }
   };
 
   const confirmarGuardado = async () => {
-    const sinMarcar = atletas.filter((a) => !estados[a.id]?.estado).length;
-    const registros = atletas.map((a) => ({
+    const { sinMarcar } = resumen;
+    // los que no se marcaron los completa el backend
+    const registros = atletas.filter((a) => estados[a.id]).map((a) => ({
       atletaId: a.id,
-      estado: estados[a.id]?.estado ?? "falta",
-      motivo: estados[a.id]?.motivo ?? "",
+      estado: estados[a.id].estado,
+      motivo: estados[a.id].motivo ?? "",
     }));
     // 1) Guardar: solo esta llamada decide si el toast es de éxito o de error
     let respuesta;
     try {
-      respuesta = await guardarAsistenciaDia(nivelActivoIdEfectivo, fechaHoy, registros);
+      respuesta = await guardarAsistenciaDia(nivelActivoIdEfectivo, fecha, registros);
     } catch (error) {
       // Se muestra el mensaje real del backend (p. ej. "No se puede registrar asistencia de una fecha futura")
       setResultado({
@@ -143,15 +165,17 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
 
     // 2) Ya quedó guardada: lo que siga (avisos, estado visual) no puede convertirse en un error de guardado
     setGuardada(true);
+    if (respuesta.registros.length > 0) setEstados(Object.fromEntries(respuesta.registros.map((r) => [r.atletaId, { estado: r.estado, motivo: r.motivo }])));
+    setUltimoCambio(ultimoCambioDe(respuesta.registros));
     const { advertencias } = respuesta;
-    const lista = `La lista de ${nivel.categoria} del ${formatearFechaLarga(fechaHoy)} quedó guardada.`;
+    const lista = `La lista de ${nivel.categoria} del ${formatearFechaLarga(fecha)} quedó guardada.`;
     if (advertencias.length > 0) {
       setResultado({ tipo: "advertencia", titulo: "Asistencia guardada con observaciones", mensaje: `${lista} ${advertencias[0]}` });
     } else if (sinMarcar > 0) {
       setResultado({
         tipo: "advertencia",
         titulo: "Asistencia registrada",
-        mensaje: `${lista} ${sinMarcar} sin marcar ${sinMarcar === 1 ? "quedó" : "quedaron"} como falta.`,
+        mensaje: `${lista} ${sinMarcar} sin marcar ${sinMarcar === 1 ? "quedó" : "quedaron"} ${esHoy ? "como falta" : "sin registro"}.`,
       });
     } else {
       setResultado({ tipo: "ok", titulo: "Asistencia registrada correctamente", mensaje: lista });
@@ -212,7 +236,17 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
               <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
               <line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" />
             </svg>
-            <span>{formatearFechaCorta(fechaHoy)}</span>
+            <input
+              type="date"
+              aria-label="Fecha de la asistencia"
+              value={fecha}
+              max={fechaHoy}
+              disabled={guardando}
+              onChange={(e) => {
+                const nueva = e.target.value;
+                if (nueva && nueva <= fechaHoy) setFecha(nueva);
+              }}
+            />
           </div>
 
           <button type="button" className="btn-consultar" onClick={() => setConsultarAbierto(true)}>
@@ -277,7 +311,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
 
         <div className="asist-footer-bar">
           {!guardada ? (
-            <button type="button" className="btn-guardar btn-guardar-normal" onClick={handleGuardar} disabled={cargando || guardando || atletas.length === 0} aria-busy={guardando}>
+            <button type="button" className="btn-guardar btn-guardar-normal" onClick={() => setConfirmando(true)} disabled={cargando || guardando || resumen.sinMarcar === atletas.length} aria-busy={guardando}>
               {guardando ? (
                 <span className="spinner-border spinner-border-sm" aria-hidden="true" />
               ) : (
@@ -313,9 +347,24 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
           {guardada
             ? "Asistencia guardada. Presiona \"Editar asistencia\" para hacer cambios."
             : "Recuerda guardar la asistencia antes de cerrar la sesión. Los cambios no guardados se perderán."}
+          {ultimoCambio && ` Último cambio: ${ultimoCambio.responsable}, ${textoFechaHora(ultimoCambio.actualizado)}.`}
         </div>
       </div>
 
+      <ModalConfirmar
+        abierto={confirmando}
+        tipo="ok"
+        titulo="¿Guardar asistencia?"
+        mensaje={
+          `${nivel.categoria}, ${formatearFechaLarga(fecha)}. Presentes: ${resumen.presentes}, impuntuales: ${resumen.inpuntuales}, ` +
+          `faltas: ${resumen.faltas}, justificados: ${resumen.justificados}.` +
+          (resumen.sinMarcar > 0 ? ` Sin marcar: ${resumen.sinMarcar} (${esHoy ? "quedarán como falta" : "quedarán sin registro"}).` : "")
+        }
+        textoConfirmar="Guardar"
+        cargando={guardando}
+        onConfirmar={handleGuardar}
+        onCancelar={() => setConfirmando(false)}
+      />
       <ModalAviso
         abierto={!!resultado}
         tipo={resultado?.tipo}

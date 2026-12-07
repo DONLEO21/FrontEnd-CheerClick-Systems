@@ -6,7 +6,7 @@ const DIAS_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const LEYENDA = [
   ["presente", "Asistí"],
   ["falta", "Falté"],
-  ["inpuntual", "Inpuntual"],
+  ["inpuntual", "Impuntual"],
   ["justificado", "Justificado"],
   ["programada", "Sesión sin registro"],
   ["sin-sesion", "Sin sesión"],
@@ -45,7 +45,7 @@ function CalendarioAsistencia({ celdas, anio, mesIndex, hoyISO, onCambiarMes, on
                 type="button"
                 className={`${clase} rend-cal-dia--boton`}
                 title={titulo}
-                aria-label={`${formatearFechaLarga(c.fechaISO)}: falta. Justificar`}
+                aria-label={`${formatearFechaLarga(c.fechaISO)}: ${c.fila ? "falta. Justificar" : "sesión programada. Avisar que no asistirás"}`}
                 onClick={() => onJustificar(c.fechaISO)}
               >
                 {c.dia}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatearFechaLarga } from "../../../services/data";
 import { horarioDelDia, textoHorario } from "../../../services/rendimientoCalculos";
 import { ACEPTA_SOPORTE, validarSoporte } from "../../../services/justificacionesService";
+import SelectorFechaSesion from "./SelectorFechaSesion";
 import TextareaContador from "../../../components/Compartidos/TextareaContador";
 
 const MINIMO_CARACTERES = 10;
@@ -10,10 +11,10 @@ const MAXIMO_CARACTERES = 250; // límite del backend
 const tamanoLegible = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`);
 
 /**
- * Formulario "Justificar inasistencia". `fechas` = días en que el atleta tiene una falta sin justificar (pasados o de
- * hoy; nunca futuros), así que el selector solo ofrece fechas válidas. El atleta lo identifica el backend por la sesión.
+ * Formulario "Justificar inasistencia". `fechas` = faltas sin justificar y `proximas` = sesiones a las que todavia
+ * puede avisar que no va, así que el selector solo ofrece fechas válidas. El atleta lo identifica el backend por la sesión.
  */
-function ModalJustificar({ fechaISO, fechas = [], nivel, onCerrar, onEnviar }) {
+function ModalJustificar({ fechaISO, fechas = [], proximas = [], hoyISO, nivel, onCerrar, onEnviar }) {
   const dialogRef = useRef(null);
   const archivoRef = useRef(null);
   const [fecha, setFecha] = useState(fechaISO);
@@ -32,7 +33,6 @@ function ModalJustificar({ fechaISO, fechas = [], nivel, onCerrar, onEnviar }) {
   const vistaPrevia = useMemo(() => (archivo && archivo.type.startsWith("image/") ? URL.createObjectURL(archivo) : ""), [archivo]);
   useEffect(() => () => { if (vistaPrevia) URL.revokeObjectURL(vistaPrevia); }, [vistaPrevia]);
 
-  const opciones = fechas.includes(fecha) ? fechas : [fecha, ...fechas];
   const horas = textoHorario(horarioDelDia(nivel.horarios, fecha));
   const faltan = Math.max(0, MINIMO_CARACTERES - motivo.trim().length);
   const puedeEnviar = faltan === 0 && !errorArchivo && !enviando;
@@ -81,13 +81,17 @@ function ModalJustificar({ fechaISO, fechas = [], nivel, onCerrar, onEnviar }) {
 
       <div className="rend-modal__body">
         <div className="rend-modal__campo">
-          <label htmlFor="rend-fecha">Fecha de la falta <span aria-hidden="true">*</span></label>
-          {opciones.length > 1 ? (
-            <select id="rend-fecha" className="rend-modal__select" value={fecha} onChange={(e) => setFecha(e.target.value)}>
-              {opciones.map((f) => (
-                <option key={f} value={f}>{formatearFechaLarga(f)}</option>
-              ))}
-            </select>
+          <label htmlFor="rend-fecha">Fecha de la sesión <span aria-hidden="true">*</span></label>
+          {fechas.length + proximas.length > 1 ? (
+            <SelectorFechaSesion
+              id="rend-fecha"
+              valor={fecha}
+              faltas={fechas}
+              proximas={proximas}
+              hoyISO={hoyISO}
+              disabled={enviando}
+              onCambiar={setFecha}
+            />
           ) : (
             <div className="rend-modal__fecha" id="rend-fecha">{formatearFechaLarga(fecha)}</div>
           )}

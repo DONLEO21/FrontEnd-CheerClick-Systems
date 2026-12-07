@@ -49,15 +49,14 @@ export async function obtenerDatosRendimiento(atletaId) {
   }
 }
 
-// El atleta justifica una inasistencia ya registrada en esa fecha. El atleta sale del token (el backend usa la sesión):
+// El atleta justifica una falta ya registrada o avisa antes de la sesion (se envia la fecha). El atleta sale del token (el backend usa la sesión):
 // aquí solo se envía la asistencia, el motivo y, si hay, el soporte como { nombre, contenido: data-URL }.
 export async function enviarJustificacion({ atleta, fechaISO, motivo, archivo }) {
   const errorArchivo = validarSoporte(archivo)
   if (errorArchivo) throw new Error(errorArchivo)
   const { data: registros } = await asistenciaApi.list({ usuario: atleta.id, fecha: fechaISO })
   const asistencia = (registros ?? [])[0]
-  if (!asistencia) throw new Error('No hay una inasistencia registrada para esa fecha.')
-  const cuerpo = { asistencia: asistencia._id, motivo: motivo.trim() }
+  const cuerpo = { ...(asistencia ? { asistencia: asistencia._id } : { fecha: fechaISO }), motivo: motivo.trim() }
   if (archivo) cuerpo.archivo = { nombre: archivo.name, contenido: await leerComoDataURL(archivo) }   // sin archivo, no se envía el campo
   const { data } = await justificacionesApi.create(cuerpo)
   return aJustificacion(data)

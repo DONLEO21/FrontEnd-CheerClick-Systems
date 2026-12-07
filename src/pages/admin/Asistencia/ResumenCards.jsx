@@ -44,7 +44,7 @@ export default function ResumenCards({ total, porcentaje, presentesMasInpuntuale
           </div>
           <div className="rcard-info d-flex flex-column flex-grow-1">
             <span className="rcard-num rcard-num-presente">{presentesMasInpuntuales}</span>
-            <span className="rcard-label">Presentes + Inpuntuales</span>
+            <span className="rcard-label">Presentes + Impuntuales</span>
           </div>
           <div className="rcard-bar-wrap">
             <div className="rcard-bar rcard-bar-presente" style={{ width: `${porcentaje}%` }} />

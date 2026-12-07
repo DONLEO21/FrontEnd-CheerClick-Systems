@@ -35,6 +35,7 @@ function HistorialSesiones({ filas, nivel, anio, mesIndex, onJustificar }) {
           <thead>
             <tr>
               <th>Fecha</th>
+              <th>Nivel</th>
               <th>Horario</th>
               <th>Entrenador</th>
               <th>Estado</th>
@@ -44,12 +45,13 @@ function HistorialSesiones({ filas, nivel, anio, mesIndex, onJustificar }) {
           <tbody>
             {ordenadas.length === 0 && (
               <tr>
-                <td colSpan={5} className="rend-tabla__vacia">Sin sesiones registradas en este mes.</td>
+                <td colSpan={6} className="rend-tabla__vacia">Sin sesiones registradas en este mes.</td>
               </tr>
             )}
             {ordenadas.map((f) => (
               <tr key={f.fecha}>
                 <td>{fechaCortaTabla(f.fecha)}</td>
+                <td>{f.nivelNombre || "—"}</td>
                 <td>{textoHorario(horarioDelDia(nivel.horarios, f.fecha)) || "—"}</td>
                 <td>{nivel.entrenador || "—"}</td>
                 <td>

@@ -813,6 +813,8 @@ button.rend-cal-dia {
 
 .rend-modal__body {
     padding: 20px 24px;
+    max-height: calc(100dvh - 190px);
+    overflow-y: auto;
 }
 
 .rend-modal__resumen {
@@ -831,6 +833,140 @@ button.rend-cal-dia {
     font-size: 1.15rem;
     font-weight: 700;
     margin-bottom: 6px;
+}
+
+.rend-fecha {
+    margin-bottom: 8px;
+}
+
+.rend-fecha__boton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--gris-borde);
+    border-radius: 8px;
+    background: white;
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--texto-dark);
+    cursor: pointer;
+    transition: border-color .2s;
+}
+
+.rend-fecha__boton:hover,
+.rend-fecha__boton:focus-visible,
+.rend-fecha__boton[aria-expanded="true"] {
+    border-color: var(--azul-noso);
+}
+
+.rend-fecha__panel {
+    margin-top: 8px;
+    padding: 14px;
+    border: 1.5px solid var(--gris-borde);
+    border-radius: 10px;
+}
+
+.rend-fecha__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: .95rem;
+    font-weight: 700;
+}
+
+.rend-fecha__nav .rend-btn-nav:disabled {
+    opacity: .35;
+    pointer-events: none;
+}
+
+.rend-fecha__grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+}
+
+.rend-fecha__nombre {
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--texto-muted);
+}
+
+.rend-fecha__dia {
+    height: 34px;
+    padding: 0;
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    font-size: .85rem;
+    color: var(--texto-dark);
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.rend-fecha__dia:disabled {
+    color: #b3b8c0;
+    cursor: default;
+}
+
+.rend-fecha__dia--entreno {
+    background: #fef9e7;
+    border-color: #fde68a;
+    color: #92400e;
+    font-weight: 700;
+}
+
+.rend-fecha__dia--entreno:hover {
+    background: #fde68a;
+}
+
+.rend-fecha__dia--falta {
+    background: #fdeaea;
+    border-color: #f5b5b5;
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+.rend-fecha__dia--falta:hover {
+    background: #f5b5b5;
+}
+
+.rend-fecha__dia--hoy {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.rend-fecha__dia--elegido,
+.rend-fecha__dia--elegido:hover {
+    background: var(--rojo);
+    border-color: var(--rojo);
+    color: white;
+}
+
+.rend-fecha__leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 12px;
+    font-size: .78rem;
+    color: var(--texto-muted);
+}
+
+.rend-fecha__leyenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rend-fecha__punto {
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid;
+    border-radius: 4px;
 }
 
 .rend-modal__meta {

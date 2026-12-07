@@ -19,6 +19,8 @@ export const fechaLocalISO = (valor) => {
   return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(d)
 }
 
+const nombreDe = (u) => (u && typeof u === 'object' ? [u.nombre, u.apellido].filter(Boolean).join(' ') : '')
+
 const aRegistro = (a) => ({
   id: a._id,
   atletaId: String(idDe(a.usuario) ?? ''),
@@ -26,14 +28,21 @@ const aRegistro = (a) => ({
   fecha: fechaLocalISO(a.fecha),
   estado: normalizarEstado(a.tipoNovedad) ?? 'falta',
   motivo: a.justificacion?.motivo ?? '',
+  nivelNombre: a.nivel?.nombre ?? '',
+  responsable: nombreDe(a.modificadoPor) || nombreDe(a.registradoPor),
+  actualizado: a.updatedAt ?? '',
 })
 
 // El backend ya limita los niveles según el rol (el entrenador solo ve los suyos)
 export const obtenerNiveles = () => listarNiveles()
 
-export async function obtenerAtletasPorNivel(nivelId) {
-  const { data } = await asistenciaApi.planilla({ nivel: nivelId, fecha: hoyISO() })
-  return (data?.atletas ?? []).map(({ usuario: u }) => ({ id: u._id, nombre: u.nombre, apellido: u.apellido, codigo: u.codigo, nivelId }))
+export async function obtenerAtletasPorNivel(nivelId, fechaISO = hoyISO()) {
+  const { data } = await asistenciaApi.planilla({ nivel: nivelId, fecha: fechaISO })
+  return (data?.atletas ?? []).map(({ usuario: u, aviso }) => ({
+    id: u._id, nombre: u.nombre, apellido: u.apellido, codigo: u.codigo, nivelId,
+    // justificacion que envio antes de la sesion
+    aviso: aviso ? { estado: aviso.estado.toLowerCase(), motivo: aviso.motivo } : null,
+  }))
 }
 
 export async function obtenerRegistrosDia(nivelId, fechaISO) {
