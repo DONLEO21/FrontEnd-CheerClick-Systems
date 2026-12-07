@@ -37,7 +37,7 @@ export default function PerfilUsuario({ rol = 'atleta' }) {
     cantidadContactos, cambiosUnaVez, errorFecha, errorNombre,
     errores, hayErrores, setIntentado,
     cambiar, cambiarContacto, cambiarArchivoEps,
-    activarEdicion, cancelarEdicion, confirmarGuardar, guardarFoto,
+    activarEdicion, cancelarEdicion, confirmarGuardar, guardarFoto, cambiarPreferencia,
   } = usePerfil({ rol, mostrarAviso });
 
   return (
@@ -95,7 +95,7 @@ export default function PerfilUsuario({ rol = 'atleta' }) {
                   <TarjetaSeguridad
                     onCambiarContrasena={() => navigate('/acceso?view=recuperar')}
                   />
-                  <TarjetaPreferencias />
+                  <TarjetaPreferencias preferencias={datos.preferencias} onCambiar={cambiarPreferencia} />
                 </div>
 
                 {/* Información personal */}

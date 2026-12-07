@@ -58,6 +58,10 @@ export function perfilDesdeApi(mi, cantidadContactos) {
     certificadoEpsArchivo: null,
     nivel: usuario?.nivel?.nombre ?? '',
     planMensualidad: usuario?.planAsociado?.nombre ?? '',
+    preferencias: {
+      notificaciones: usuario?.preferencias?.notificaciones !== false,
+      correos: usuario?.preferencias?.correos !== false,
+    },
     contactos: lista.slice(0, Math.max(cantidadContactos, 1)),
     // si existe se hace PATCH, si no POST
     _existePerfil: !!perfil,
@@ -127,6 +131,9 @@ export async function guardarPerfilPropio(borrador, cantidadContactos) {
     })
   }
 }
+
+// Preferencias de comunicación: { notificaciones?, correos? }
+export const guardarPreferencias = (cambios) => perfilApi.actualizarPreferencias(cambios)
 
 // Sube la foto y devuelve su URL pública
 export async function subirFotoPerfil(archivo) {

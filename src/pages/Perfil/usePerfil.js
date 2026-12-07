@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  cargarMiPerfil, perfilDesdeApi, guardarPerfilPropio, subirFotoPerfil, urlCertificadoPropio,
+  cargarMiPerfil, perfilDesdeApi, guardarPerfilPropio, subirFotoPerfil, urlCertificadoPropio, guardarPreferencias,
 } from '../../services/perfil';
 import { limpiarCacheUsuario } from '../../hooks/useUsuario';
 import { almacenSesion } from '../../api/client';
@@ -212,6 +212,25 @@ export default function usePerfil({ rol, mostrarAviso }) {
     }
   };
 
+  // Los interruptores se guardan al momento (sin «Guardar cambios»); si falla, vuelven a su valor anterior
+  const ponerPreferencia = (campo, valor) => {
+    const aplicar = (d) => ({ ...d, preferencias: { ...d.preferencias, [campo]: valor } });
+    setDatos(aplicar);
+    setBorrador(aplicar);
+    if (cache) cache.datos = aplicar(cache.datos);
+  };
+
+  const cambiarPreferencia = async (campo, valor) => {
+    ponerPreferencia(campo, valor);
+    try {
+      await guardarPreferencias({ [campo]: valor });
+      mostrarAviso('Preferencias actualizadas', 'ok');
+    } catch (err) {
+      ponerPreferencia(campo, !valor);
+      mostrarAviso(err.message || 'No pudimos guardar tus preferencias.', 'error');
+    }
+  };
+
   // Sube la foto (comprimida) al backend; el backend devuelve su URL pública
   const guardarFoto = async (archivo) => {
     if (!archivo) return;
@@ -239,6 +258,6 @@ export default function usePerfil({ rol, mostrarAviso }) {
     cantidadContactos, cambiosUnaVez, errorFecha, errorNombre,
     errores: erroresVisibles, hayErrores, setIntentado,
     cambiar, cambiarContacto, cambiarArchivoEps,
-    activarEdicion, cancelarEdicion, confirmarGuardar, guardarFoto,
+    activarEdicion, cancelarEdicion, confirmarGuardar, guardarFoto, cambiarPreferencia,
   };
 }

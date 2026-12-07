@@ -93,6 +93,7 @@ export const DATOS_INICIALES = {
   certificadoEpsArchivo: null,
   nivel: '',
   planMensualidad: '',
+  preferencias: { notificaciones: true, correos: true },
   contactos: [
     { nombre: '', apellido: '', telefono: '', parentesco: 'Madre', parentescoOtro: '' },
     { nombre: '', apellido: '', telefono: '', parentesco: 'Madre', parentescoOtro: '' },
