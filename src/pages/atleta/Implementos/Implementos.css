@@ -567,6 +567,7 @@
 }
 
 :where(.atl-implementos) .modal-tarjeta-producto {
+    flex-shrink: 0;
     border: 1.5px solid var(--gris-borde);
     border-radius: var(--radio);
     padding: 14px;
