@@ -12,14 +12,15 @@ export const ETIQUETA_CAMPO_PERFIL = {
   contactoEmergencia: 'Contactos de emergencia',
 };
 
-// datos que exige el backend por rol
+// datos que exige el backend: los 9 al atleta y a toda cuenta nueva; a las demás, los 6 básicos
 const TOTAL_BASE = 6 // nombre, apellido, documento, fecha de nacimiento, género y teléfono
-const TOTAL_ATLETA = TOTAL_BASE + 3 // + EPS, certificado de EPS y contacto de emergencia
-export const totalCamposPerfil = (rol) => (rol === 'atleta' ? TOTAL_ATLETA : TOTAL_BASE)
+const TOTAL_COMPLETO = TOTAL_BASE + 3 // + EPS, certificado de EPS y contacto de emergencia
+const pideTodo = (usuario) => usuario?.rol === 'atleta' || usuario?.debeCompletarPerfil === true
+export const totalCamposPerfil = (usuario) => (pideTodo(usuario) ? TOTAL_COMPLETO : TOTAL_BASE)
 
-/** Pasos de la bienvenida según el rol. */
-export const pasosDePerfil = (rol) => (rol === 'atleta'
-  ? ['Tus datos personales', 'Tu certificado de EPS', 'Tu contacto de emergencia']
+/** Pasos de la bienvenida según lo que se le pide al usuario. */
+export const pasosDePerfil = (usuario) => (pideTodo(usuario)
+  ? ['Tus datos personales', 'Tu certificado de EPS', usuario.rol === 'atleta' ? 'Tus contactos de emergencia' : 'Un contacto de emergencia']
   : ['Tus datos personales', 'Tu documento y fecha de nacimiento', 'Un contacto de emergencia'])
 
 /** [{ campo, etiqueta }] de lo que falta, desde el usuario guardado en la sesión. */
@@ -32,7 +33,7 @@ export function camposFaltantesPerfil(usuario) {
 
 /** { total, completos, porcentaje }. faltan: datos vacíos (por defecto, los del backend). */
 export function progresoPerfil(usuario, faltan = camposFaltantesPerfil(usuario).length) {
-  const total = totalCamposPerfil(usuario?.rol)
+  const total = totalCamposPerfil(usuario)
   faltan = Math.min(faltan, total)
   const completos = usuario?.perfilCompleto === false ? total - faltan : total
   return { total, completos, porcentaje: Math.round((completos / total) * 100) }

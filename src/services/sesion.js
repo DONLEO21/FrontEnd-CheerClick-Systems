@@ -24,6 +24,7 @@ export const normalizarUsuario = (u) => ({
   // Guardias: contraseña temporal pendiente y perfil incompleto (con los campos que faltan)
   debeCambiarClave: u.debeCambiarClave === true,
   perfilCompleto: u.perfilCompleto !== false,
+  debeCompletarPerfil: u.debeCompletarPerfil === true, // cuenta nueva: se le piden todos los datos, sea cual sea el rol
   camposFaltantes: u.camposFaltantes ?? [],
 })
 
