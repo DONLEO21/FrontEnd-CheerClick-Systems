@@ -1094,3 +1094,7 @@ select {
     justify-content: space-between;
   }
 }
+
+/* el PanelLayout ya deja el espacio del menu y el header */
+.panel .panel-atleta { margin: 0; padding: 0 0 var(--espacio-lg, 32px); min-height: 0; }
+.panel .panel-atleta .contenedor { padding: 0; max-width: none; }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '../../../services/supabase';
+import { almacenSesion } from '../../../api/client';
 import {
   USAR_DATOS_DEMO, DEMO_SI_FALLA, DEMO_BASE,
   iso, dia10, cargarBase, obtenerEntrenos,
@@ -24,10 +24,9 @@ export default function useDashboardAtleta(mostrarAviso) {
 
     const cargar = async () => {
       if (USAR_DATOS_DEMO) return DEMO_BASE;
-      const { data } = await supabase.auth.getUser();
-      const uid = data?.user?.id;
-      if (!uid) throw new Error('No hay una sesión activa.');
-      return cargarBase(uid);
+      const usuario = almacenSesion.usuario();
+      if (!usuario?.id) throw new Error('No hay una sesión activa.');
+      return cargarBase(usuario);
     };
 
     cargar()

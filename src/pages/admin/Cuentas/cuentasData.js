@@ -1,8 +1,11 @@
 export const FILAS_POR_PAGINA = 5
 export const TABS = { pendiente: 'Pendientes', aprobada: 'Aprobadas', rechazada: 'Rechazadas' }
 export const BADGE_ESTADO = { pendiente: 'amarillo', aprobada: 'verde', rechazada: 'rojo' }
-export const NOMBRE_ROL = { atleta: 'Atleta', entrenador: 'Entrenador' }
-export const ROLES = ['atleta', 'entrenador'] // el primero es el rol por defecto
+export const NOMBRE_ROL = { atleta: 'Atleta', entrenador: 'Entrenador', administrador: 'Administrador' }
+export const ROLES = ['atleta', 'entrenador'] // roles que se pueden asignar a una SOLICITUD (el primero es el de por defecto)
+// SEGURIDAD: solo al crear una cuenta desde este panel (administrador autenticado) se ofrece "Administrador".
+// El registro público siempre crea Atletas (el backend ignora el rol que llegue) y una solicitud no puede ser admin.
+export const ROLES_CREAR = ['atleta', 'entrenador', 'administrador']
 
 export const NOMBRE_GENERO = {
   femenino: 'Femenino', masculino: 'Masculino', otro: 'Otro', 'no-decir': 'Prefiere no decirlo',
@@ -54,6 +57,12 @@ export const ACCIONES = {
     boton: 'Sí, cambiar rol', clase: 'btn-verde',
     exito: 'Rol actualizado', tipo: 'ok',
   },
+  'crear-usuario': {
+    titulo: '¿Crear usuario?',
+    desc: (n) => `Se creará la cuenta de ${n} ya activa en el sistema. ¿Confirmas la creación?`,
+    boton: 'Sí, crear', clase: 'btn-verde',
+    exito: 'Usuario creado', tipo: 'ok',
+  },
 }
 
 /* ───────── formato ───────── */
@@ -66,7 +75,8 @@ export const fechaVal = (iso) => {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return val(iso)
-  return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  // timeZone UTC: la fecha de nacimiento se guarda a medianoche UTC; en hora de Colombia se vería un día antes
+  return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
 }
 
 export const parentescoLegible = (clave) => {

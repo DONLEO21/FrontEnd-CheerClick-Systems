@@ -1,3 +1,5 @@
+import { inicialesDe } from "../utils/iniciales";
+
 const DIA_SEMANA_A_NUMERO = { dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6 };
 const LETRA_POR_DIA = ["D", "L", "M", "X", "J", "V", "S"]; 
 
@@ -17,8 +19,10 @@ export function aISO(fecha) {
   return `${anio}-${mes}-${dia}`;
 }
 
+// Fecha de hoy en Colombia (zona del club). El backend valida con la MISMA zona (America/Bogota): usar la hora local
+// del navegador o UTC puede dar un día distinto y rechazar la asistencia como "fecha futura".
 export function fechaHoyISO() {
-  return aISO(hoy());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(hoy());
 }
 
 export function formatearFechaCorta(fechaISO) {
@@ -35,6 +39,19 @@ export function nombreMes(mesIndex) {
   return NOMBRES_MES[mesIndex];
 }
 
+/** Letra del día (L, M, X, J, V, S, D) de una fecha 'AAAA-MM-DD'. */
+export function letraDeFecha(fechaISO) {
+  const [anio, mes, dia] = fechaISO.split("-").map(Number);
+  return LETRA_POR_DIA[new Date(anio, mes - 1, dia).getDay()];
+}
+
+/** Primer y último día de un mes como 'AAAA-MM-DD' (mesIndex 0-11). */
+export function limitesDelMes(anio, mesIndex) {
+  const total = new Date(anio, mesIndex + 1, 0).getDate();
+  const mm = String(mesIndex + 1).padStart(2, "0");
+  return { desde: `${anio}-${mm}-01`, hasta: `${anio}-${mm}-${String(total).padStart(2, "0")}` };
+}
+
 export function diasEnMes(anio, mesIndex) {
   return new Date(anio, mesIndex + 1, 0).getDate();
 }
@@ -45,9 +62,9 @@ export function nombreCortoNivel(categoria = "") {
   return categoria.replace(/^Nivel\s+\d+\s+/i, "").trim() || categoria;
 }
 
+// Misma regla que el Avatar (utils/iniciales.js): primer nombre + primer apellido
 export function iniciales(nombre = "", apellido = "") {
-  const palabras = `${nombre} ${apellido}`.trim().split(/\s+/);
-  return palabras.slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+  return inicialesDe(nombre, apellido);
 }
 
 export function horarioDiasUnicos(horarios = []) {

@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import FilaAtleta from "./FilaAtleta";
 import ResumenCards from "./ResumenCards";
-import ModalGuardado from "./ModalGuardado";
+import ModalAviso from "../../../components/Compartidos/ModalAviso";
 import ModalConsultar from "./ModalConsultar";
-import AvisoToast from "../../../components/Compartidos/AvisoToast";
-import useAviso from "../../../hooks/useAviso";
+import EstadoError from "../../../components/Compartidos/EstadoError";
 import {
   obtenerAtletasPorNivel,
   obtenerRegistrosDia,
@@ -23,10 +22,11 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
   const [menuAbierto, setMenuAbierto] = useState(null);
   const [pendienteJustificar, setPendienteJustificar] = useState(null);
   const [busqueda, setBusqueda] = useState("");
- const { aviso, mostrarAviso } = useAviso();
+  const [guardando, setGuardando] = useState(false);
+  const [recarga, setRecarga] = useState(0); // al aumentar, vuelve a cargar los atletas (botón Reintentar)
 
-  const modalGuardadoRef = useRef(null);
-  const modalConsultarRef = useRef(null);
+  const [resultado, setResultado] = useState(null); // aviso compacto: { tipo, titulo, mensaje }
+  const [consultarAbierto, setConsultarAbierto] = useState(false);
 
   const fechaHoy = fechaHoyISO();
 
@@ -55,9 +55,11 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
         setEstados(mapaEstados);
         setGuardada(listaAtletas.length > 0 && registrosHoy.length >= listaAtletas.length);
       })
-      .catch(() => {
+      .catch((e) => {
+        // Se muestra el mensaje REAL del backend (permiso, nivel inactivo…), no uno genérico de conexión
         if (!cancelado) {
-          setError("No se pudo conectar con el servidor de datos.");
+          setAtletas([]);
+          setError(e?.message || "No se pudieron cargar los atletas del nivel.");
         }
       })
       .finally(() => {
@@ -65,7 +67,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
       });
 
     return () => { cancelado = true; };
-  }, [nivelActivoIdEfectivo, fechaHoy]);
+  }, [nivelActivoIdEfectivo, fechaHoy, recarga]);
 
   const resumen = useMemo(() => {
     const valores = Object.values(estados);
@@ -93,6 +95,8 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
     setMenuAbierto(null);
   };
 
+  // TODO: sin modal de justificación conectado todavía
+  // eslint-disable-next-line no-unused-vars
   const confirmarJustificacion = (motivo) => {
     if (pendienteJustificar == null) return;
     setEstados((prev) => ({ ...prev, [pendienteJustificar]: { estado: "justificado", motivo } }));
@@ -103,7 +107,18 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
     setMenuAbierto((actual) => (actual === atletaId ? null : atletaId));
   };
 
-  const handleGuardar = () => modalGuardadoRef.current?.showModal();
+  // CAUSA RAÍZ del bug del toast: antes el modal "registrada correctamente" se abría ANTES de llamar al backend
+  // y el guardado real ocurría al pulsar "Aceptar". Si fallaba, el usuario ya había visto el éxito y luego el error.
+  // Ahora se guarda primero y el modal de éxito solo se abre cuando el backend respondió bien.
+  const handleGuardar = async () => {
+    if (guardando) return;
+    setGuardando(true);
+    try {
+      await confirmarGuardado();
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   const confirmarGuardado = async () => {
     const sinMarcar = atletas.filter((a) => !estados[a.id]?.estado).length;
@@ -112,24 +127,40 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
       estado: estados[a.id]?.estado ?? "falta",
       motivo: estados[a.id]?.motivo ?? "",
     }));
+    // 1) Guardar: solo esta llamada decide si el toast es de éxito o de error
+    let respuesta;
     try {
-      await guardarAsistenciaDia(nivelActivoIdEfectivo, fechaHoy, registros);
-      setGuardada(true);
-      if (sinMarcar > 0) {
-        mostrarAviso(
-          `Guardado. ${sinMarcar} sin marcar ${sinMarcar === 1 ? "quedó" : "quedaron"} como falta.`,
-          "advertencia"
-        );
-      } else {
-        mostrarAviso("Asistencia guardada correctamente.", "ok");
-      }
-    } catch {
-      mostrarAviso("No se pudo guardar la asistencia. Intenta de nuevo.", "error");
+      respuesta = await guardarAsistenciaDia(nivelActivoIdEfectivo, fechaHoy, registros);
+    } catch (error) {
+      // Se muestra el mensaje real del backend (p. ej. "No se puede registrar asistencia de una fecha futura")
+      setResultado({
+        tipo: "error",
+        titulo: "No se pudo guardar la asistencia",
+        mensaje: error?.message || "Intenta de nuevo en unos segundos.",
+      });
+      return;
+    }
+
+    // 2) Ya quedó guardada: lo que siga (avisos, estado visual) no puede convertirse en un error de guardado
+    setGuardada(true);
+    const { advertencias } = respuesta;
+    const lista = `La lista de ${nivel.categoria} del ${formatearFechaLarga(fechaHoy)} quedó guardada.`;
+    if (advertencias.length > 0) {
+      setResultado({ tipo: "advertencia", titulo: "Asistencia guardada con observaciones", mensaje: `${lista} ${advertencias[0]}` });
+    } else if (sinMarcar > 0) {
+      setResultado({
+        tipo: "advertencia",
+        titulo: "Asistencia registrada",
+        mensaje: `${lista} ${sinMarcar} sin marcar ${sinMarcar === 1 ? "quedó" : "quedaron"} como falta.`,
+      });
+    } else {
+      setResultado({ tipo: "ok", titulo: "Asistencia registrada correctamente", mensaje: lista });
     }
   };
 
   const handleEditar = () => setGuardada(false);
 
+  // eslint-disable-next-line no-unused-vars
   const atletaPendiente = atletas.find((a) => a.id === pendienteJustificar);
 
   if (!nivel) {
@@ -150,12 +181,14 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
         </div>
 
         <div className="asist-header__tabs-bloque">
-          <div className="tabla-contenido">
+          <div className="ui-tabs" role="tablist">
             {niveles.map((n) => (
               <button
                 key={n.id}
                 type="button"
-                className={`tab-btn${n.id === nivelActivoIdEfectivo ? " tab-btn-activo" : ""}`}
+                role="tab"
+                aria-selected={n.id === nivelActivoIdEfectivo}
+                className={`ui-tab${n.id === nivelActivoIdEfectivo ? " ui-tab--activa" : ""}`}
                 onClick={() => cambiarNivel(n.id)}
               >
                 {n.categoria}
@@ -182,7 +215,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
             <span>{formatearFechaCorta(fechaHoy)}</span>
           </div>
 
-          <button type="button" className="btn-consultar" onClick={() => modalConsultarRef.current?.showModal()}>
+          <button type="button" className="btn-consultar" onClick={() => setConsultarAbierto(true)}>
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" />
               <rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" />
@@ -202,12 +235,13 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
             />
           </div>
 
-          {error && <span className="asist-error">{error}</span>}
         </div>
 
         <div className="asist-tabla-wrapper">
           {cargando ? (
             <p className="asist-cargando">Cargando atletas…</p>
+          ) : error ? (
+            <EstadoError mensaje={error} onReintentar={() => setRecarga((n) => n + 1)} />
           ) : atletas.length === 0 ? (
             <p className="asist-cargando">No hay atletas registrados en este nivel.</p>
           ) : atletasFiltrados.length === 0 ? (
@@ -243,12 +277,16 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
 
         <div className="asist-footer-bar">
           {!guardada ? (
-            <button type="button" className="btn-guardar btn-guardar-normal" onClick={handleGuardar} disabled={cargando || atletas.length === 0}>
+            <button type="button" className="btn-guardar btn-guardar-normal" onClick={handleGuardar} disabled={cargando || guardando || atletas.length === 0} aria-busy={guardando}>
+              {guardando ? (
+                <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+              ) : (
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" />
               </svg>
-              Guardar asistencia
+              )}
+              {guardando ? "Guardando…" : "Guardar asistencia"}
             </button>
           ) : (
             <button type="button" className="btn-guardar btn-editar-guardado" onClick={handleEditar}>
@@ -278,18 +316,22 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
         </div>
       </div>
 
-      <ModalGuardado
-        ref={modalGuardadoRef}
-        categoriaLabel={nivel.categoria}
-        fecha={formatearFechaLarga(fechaHoy)}
-        onAceptar={confirmarGuardado}
+      <ModalAviso
+        abierto={!!resultado}
+        tipo={resultado?.tipo}
+        titulo={resultado?.titulo}
+        mensaje={resultado?.mensaje}
+        onCerrar={() => setResultado(null)}
       />
-      <ModalConsultar
-        ref={modalConsultarRef}
-        nivel={nivel}
-        atletas={atletas}
-      />
-      <AvisoToast aviso={aviso} />
+      {/* Se monta al abrir: cada vez arranca en el mes actual, sin arrastrar el mes de la consulta anterior */}
+      {consultarAbierto && (
+        <ModalConsultar
+          abierto
+          onCerrar={() => setConsultarAbierto(false)}
+          nivel={nivel}
+          atletas={atletas}
+        />
+      )}
     </div>
   );
 }

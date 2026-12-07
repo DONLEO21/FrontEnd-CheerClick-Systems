@@ -619,3 +619,6 @@
     transform: none;
   }
 }
+/* el PanelLayout ya deja el espacio del menu y el header */
+.panel .admin-main { margin: 0; padding: 0 0 var(--espacio-lg, 32px); min-height: 0; }
+.panel .admin-main .contenedor { padding-inline: 0; max-width: none; }

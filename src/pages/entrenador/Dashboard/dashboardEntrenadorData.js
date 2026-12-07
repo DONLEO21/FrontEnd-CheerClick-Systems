@@ -1,13 +1,8 @@
-import { supabase } from '../../../services/supabase'
+import { nivelesApi } from '../../../api/niveles.api'
 
 /* ───────── configuración ───────── */
-const DB = {
-  usuarios: 'usuarios',
-  niveles: 'niveles',
-  entrenamientos: 'entrenamientos',
-  asistencias: 'asistencias',
-  evaluaciones: 'evaluaciones',
-}
+// Por ahora solo los niveles del entrenador vienen del backend.
+// Atletas, evaluaciones, asistencia y entrenamientos usan datos de ejemplo hasta unir esos modulos.
 
 export const RUTA_PERFIL = '/entrenador/perfil'
 export const RUTA_ENTRENAMIENTOS = '/entrenador/entrenamientos'
@@ -17,7 +12,7 @@ export const USAR_DATOS_DEMO = false // true = datos de ejemplo siempre
 export const DEMO_SI_NO_HAY_NIVEL = true
 export const MAX_ITEMS = 3 // atletas por página
 
-// Los id deben coincidir con las columnas de `evaluaciones` en Supabase
+// categorias de evaluacion
 export const CATEGORIAS = [
   { id: 'apropiada', nombre: 'Apropiada', color: '#a847e0' },
   { id: 'avanzada', nombre: 'Avanzada', color: '#f8df3e' },
@@ -48,45 +43,26 @@ export const hora12 = (h) => {
 }
 
 /* ───────── acceso a datos ───────── */
-async function pedir(tabla, armar) {
-  const { data, error } = await armar(supabase.from(tabla))
-  if (error) throw new Error(`${tabla}: ${error.message}`)
-  return data ?? []
-}
-
-export async function cargarBase(uid) {
+// el backend solo devuelve los niveles asignados al entrenador
+export async function cargarBase() {
   const errores = []
-  const seguro = async (tabla, armar) => {
-    try { return await pedir(tabla, armar) } catch (e) { errores.push(e.message); return [] }
+  let niveles = []
+  try {
+    const { data } = await nivelesApi.list()
+    niveles = (data ?? [])
+      .filter((n) => n.estado !== 'Inactivo')
+      .map((n) => ({ id: n._id, nombre: n.nombre }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre))
+  } catch (e) {
+    errores.push(`niveles: ${e.message}`)
   }
-
-  const niveles = await seguro(DB.niveles, (t) => t.select('id,nombre').eq('id_entrenador', uid).order('nombre'))
-  const ids = niveles.map((n) => n.id)
-  if (!ids.length) return { niveles, atletas: [], evals: [], asist: [], errores }
-
-  const [atletas, evals, asist] = await Promise.all([
-    seguro(DB.usuarios, (t) =>
-      t.select('id,codigo,nombre,activo,id_nivel').eq('rol', 'atleta').eq('estado', 'aprobada').in('id_nivel', ids).order('nombre')),
-    seguro(DB.evaluaciones, (t) =>
-      t.select('fecha,apropiada,avanzada,elite').in('id_nivel', ids).gte('fecha', iso(hace(27)))),
-    seguro(DB.asistencias, (t) =>
-      t.select('fecha,presente').in('id_nivel', ids).gte('fecha', iso(hace(29)))),
-  ])
-  return { niveles, atletas, evals, asist, errores }
+  // pendiente: atletas, evaluaciones y asistencia
+  return { niveles, atletas: [], evals: [], asist: [], errores }
 }
 
-async function cargarEntrenos(ids, desde, hasta) {
-  if (!ids.length) return []
-  return pedir(DB.entrenamientos, (t) =>
-    t.select('id,id_nivel,titulo,fecha,hora_inicio,hora_fin')
-      .in('id_nivel', ids).gte('fecha', desde).lte('fecha', hasta)
-      .order('fecha').order('hora_inicio'))
-}
-
-export function obtenerEntrenos({ demo, niveles, desde, hasta }) {
-  return demo
-    ? Promise.resolve(demoEntrenos(desde, hasta, niveles))
-    : cargarEntrenos(niveles.map((n) => n.id), desde, hasta)
+// entrenamientos de ejemplo (falta el modulo de horarios)
+export function obtenerEntrenos({ niveles, desde, hasta }) {
+  return Promise.resolve(niveles.length ? demoEntrenos(desde, hasta, niveles) : [])
 }
 
 /* ───────── métricas ───────── */

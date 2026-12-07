@@ -1,8 +1,3 @@
-import { useNavigate } from 'react-router-dom';
-import Header from "../../../components/Header/Header.jsx";
-import Sidebar from "../../../components/Sidebar/Sidebar.jsx";
-import menuAdmin from "../../../data/menuAdmin.js";
-import { supabase } from "../../../services/supabase";
 import useUsuario from "../../../hooks/useUsuario";
 
 import { SquarePen } from "lucide-react";
@@ -16,7 +11,6 @@ import TarjetaCampeonatos from "./TarjetaCampeonatos.jsx";
 import TablaSolicitudes from "./TablaSolicitudes.jsx";
 import TarjetaNovedades from "./TarjetaNovedades.jsx";
 
-import { cerrarSesion as cerrarSesionSistema } from '../../../services/sesion'
 
 import "./DashboardAdmin.css";
 
@@ -32,12 +26,7 @@ function DashboardAdmin({
 
   const { stats, pendientes, cargando, error } = useDashboardAdmin();
 
-  const navigate = useNavigate()
-  const cerrarSesion = () => cerrarSesionSistema(navigate)
 
-  const irAInicio = () => {
-    window.location.href = "/admin";
-  };
 
   // Navega a la pantalla de cuentas. Con un id, esa pantalla abre el modal de esa solicitud.
   const irACuentas = (id) => {
@@ -45,17 +34,7 @@ function DashboardAdmin({
   };
 
   return (
-    <div className="dashboard">
-      <Sidebar
-        items={menuAdmin}
-        activeHref="/admin"
-        onNavigate={(href) => (window.location.href = href)}
-      />
-
-      <div className="dashboard__contenido">
-        <Header rol="Administrador" onCerrarSesion={cerrarSesion} onIrInicio={irAInicio} />
-
-        <main className="admin-main">
+        <div className="admin-main">
           <div className="contenedor">
             <section className="bienvenida-admin" aria-labelledby="titulo-dashboard">
               <div className="bienvenida-admin__texto">
@@ -98,9 +77,7 @@ function DashboardAdmin({
               <TarjetaNovedades onNavigate={onNavigate} />
             </section>
           </div>
-        </main>
-      </div>
-    </div>
+        </div>
   );
 }
 

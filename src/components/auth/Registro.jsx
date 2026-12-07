@@ -1,12 +1,27 @@
-import { useState } from 'react'
-import { supabase } from '../../services/supabase'
+import { useEffect, useState } from 'react'
+import { registrar } from '../../services/sesion'
+import { listarNivelesPublicos, listarPlanesPublicos } from '../../services/catalogos'
 import CampoClave from './CampoClave'
 
 function Registro({ irA, setNombreRegistrado }) {
   const [nombre, setNombre] = useState('')
   const [apellido, setApellido] = useState('')
+  const [nivel, setNivel] = useState('')
+  const [plan, setPlan] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Niveles y planes REALES del club (solo los activos que gestiona el administrador); nada va fijo en el código.
+  // TODO(backend): endpoints públicos /niveles/publico y /plan-asociado/publico (ver docs/backend-registro-publico).
+  const [NIVELES, setNiveles] = useState([])
+  const [PLANES, setPlanes] = useState([])
+  const [cargandoOpciones, setCargandoOpciones] = useState(true)
+  useEffect(() => {
+    Promise.all([
+      listarNivelesPublicos().then(setNiveles).catch(() => {}),
+      listarPlanesPublicos().then(setPlanes).catch(() => {}),
+    ]).finally(() => setCargandoOpciones(false))
+  }, [])
+  const textoVacio = (lista, singular) => (cargandoOpciones ? `Cargando ${singular}...` : lista.length ? 'Seleccionar...' : `No hay ${singular} disponibles`)
   const [mensaje, setMensaje] = useState('')
   const [cargando, setCargando] = useState(false)
 
@@ -19,27 +34,20 @@ function Registro({ irA, setNombreRegistrado }) {
 
     if (!nombreLimpio) return setMensaje('Ingresa tu nombre.')
     if (!apellidoLimpio) return setMensaje('Ingresa tu apellido.')
-    if (password.length < 6) return setMensaje('La contraseña debe tener mínimo 6 caracteres.')
+    if (!nivel) return setMensaje('Selecciona tu nivel.')
+    if (!plan) return setMensaje('Selecciona tu plan asociado.')
+    if (password.length < 8) return setMensaje('La contraseña debe tener mínimo 8 caracteres.')
 
     setCargando(true)
 
-    // El rol ya no se envía: todo registro nace como "atleta" (lo asigna la base de datos).
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { nombre: nombreLimpio, apellido: apellidoLimpio },
-      },
-    })
-
-    if (error) {
+    // El rol no se envía: todo registro nace como "atleta" pendiente de aprobación (lo asigna el backend).
+    try {
+      await registrar({ nombre: nombreLimpio, apellido: apellidoLimpio, email, contrasena: password, nivel, planAsociado: plan })
+    } catch (err) {
       setCargando(false)
-      setMensaje(error.message)
+      setMensaje(err.message)
       return
     }
-
-    // La cuenta NO entra al sistema hasta que el administrador la apruebe.
-    if (data.session) await supabase.auth.signOut()
 
     setCargando(false)
     setNombreRegistrado(nombreLimpio)
@@ -50,7 +58,7 @@ function Registro({ irA, setNombreRegistrado }) {
     <div className="tarjeta">
       <img src="src/assets/icons/Logo-Club.png" alt="Logo BTC" className="logo-imagen" />
       <h2>Crear cuenta</h2>
-      <p className="subtitulo">Complete su información</p>
+      <p className="subtitulo">Completa tu información</p>
 
       <form onSubmit={registrarUsuario}>
         <label className="etiqueta" htmlFor="registro-nombre">Nombre</label>
@@ -86,10 +94,38 @@ function Registro({ irA, setNombreRegistrado }) {
         <label className="etiqueta" htmlFor="registro-clave">Contraseña</label>
         <CampoClave
           id="registro-clave"
-          placeholder="Mínimo 6 caracteres"
+          placeholder="Mínimo 8 caracteres"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+
+        <label className="etiqueta" htmlFor="registro-nivel">Nivel</label>
+        <select
+          className="campo"
+          id="registro-nivel"
+          value={nivel}
+          onChange={(e) => setNivel(e.target.value)}
+          disabled={!NIVELES.length}
+        >
+          <option value="" disabled hidden>{textoVacio(NIVELES, 'niveles')}</option>
+          {NIVELES.map(([v, t]) => (
+            <option key={v} value={v}>{t}</option>
+          ))}
+        </select>
+
+        <label className="etiqueta" htmlFor="registro-plan">Plan asociado</label>
+        <select
+          className="campo"
+          id="registro-plan"
+          value={plan}
+          onChange={(e) => setPlan(e.target.value)}
+          disabled={!PLANES.length}
+        >
+          <option value="" disabled hidden>{textoVacio(PLANES, 'planes')}</option>
+          {PLANES.map(([v, t]) => (
+            <option key={v} value={v}>{t}</option>
+          ))}
+        </select>
 
         {mensaje && <div className="mensaje-error">{mensaje}</div>}
 
@@ -97,7 +133,7 @@ function Registro({ irA, setNombreRegistrado }) {
           {cargando ? 'Registrando...' : 'Registrarse'}
         </button>
         <p className="nota-pie">
-          ¿Ya tienes cuenta? <a className="enlace-rojo" onClick={() => irA('login')}>Inicia sesión</a>
+          ¿Ya tienes cuenta? <a className="enlace-rojo" onClick={() => irA('login')}>Iniciar sesión</a>
         </p>
       </form>
     </div>

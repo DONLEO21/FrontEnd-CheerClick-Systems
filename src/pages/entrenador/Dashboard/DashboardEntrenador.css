@@ -618,3 +618,6 @@
     align-items: center;
   }
 }
+
+/* el PanelLayout ya deja el espacio del menu y el header */
+.panel .de-pagina { margin: 0; padding: 0 0 var(--espacio-lg, 32px); min-height: 0; }

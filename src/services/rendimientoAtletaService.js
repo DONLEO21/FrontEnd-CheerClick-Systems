@@ -1,76 +1,64 @@
-import { formatearTamano, horarioDelDia, mismoId, resolverNivel } from "./rendimientoCalculos";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
-
-class ErrorNoEncontrado extends Error {}
-
-async function pedir(ruta, opciones) {
-  let res;
-  try {
-    res = await fetch(`${API_URL}${ruta}`, { cache: "no-store", ...opciones });
-  } catch {
-    throw new Error("No se pudo conectar con el servidor de datos. Verifica que json-server esté corriendo.");
-  }
-  if (res.status === 404) throw new ErrorNoEncontrado("No se encontró la información del atleta.");
-  if (!res.ok) throw new Error(`Error de red al hablar con json-server (${res.status})`);
-  return res.json();
-}
+// Rendimiento del atleta autenticado (habilidades, asistencia y justificaciones).
+// Backend: /api/rendimiento/atleta/:id, /api/habilidad, /api/asistencia, /api/justificacion, /api/niveles
+import { almacenSesion } from '../api/client'
+import { obtenerNivel } from './horariosService'
+import { listarHabilidades, listarProgresoAtleta } from './rendimientoAdminService'
+import { aRegistro } from './asistenciaService'
+import { aJustificacion, validarSoporte } from './justificacionesService'
+import { leerComoDataURL } from '../utils/archivos'
+import { cargarMiPerfil } from './perfil'
+import { calcularEdad } from '../utils/fechaNacimiento'
+import { asistenciaApi } from '../api/asistencia.api'
+import { justificacionesApi } from '../api/justificaciones.api'
 
 export async function obtenerDatosRendimiento(atletaId) {
-  const [atleta, habilidades, progreso, notas, asistencias, justificaciones, atletasAsistencia, niveles] =
-    await Promise.all([
-      pedir(`/atletas/${encodeURIComponent(atletaId)}`),
-      pedir("/habilidades"),
-      pedir("/progresoHabilidades"),
-      pedir("/notas"),
-      pedir("/asistencias"),
-      pedir("/justificaciones"),
-      pedir("/atletasAsistencia"),
-      pedir("/niveles"),
-    ]);
+  const usuario = almacenSesion.usuario()
+  const nivelId = usuario?.nivel ?? null
 
-  const delAtleta = (lista) => lista.filter((x) => mismoId(x.atletaId, atleta.id));
-  const nivel = resolverNivel(atleta, atletasAsistencia, niveles) ?? {
-    id: null,
-    categoria: atleta.nivel,
-    entrenador: "",
-    horarios: [],
-  };
+  // El rendimiento (habilidades y progreso) es lo esencial: si falla, falla la vista. La asistencia y las
+  // justificaciones se piden por separado: si alguna falla, SOLO su sección lo dice (con "Reintentar") y el resto se ve.
+  const [habilidades, progreso, nivel, miPerfil, resAsistencias, resJustificaciones] = await Promise.all([
+    listarHabilidades(),
+    listarProgresoAtleta(atletaId),
+    nivelId ? obtenerNivel(nivelId).catch(() => null) : Promise.resolve(null),
+    cargarMiPerfil().catch(() => null),
+    asistenciaApi.list({ usuario: atletaId }).then((r) => (r.data ?? []).map(aRegistro)).then((v) => ({ v }), (e) => ({ e })),
+    justificacionesApi.list().then((r) => (r.data ?? []).map(aJustificacion)).then((v) => ({ v }), (e) => ({ e })),
+  ])
+  const asistencias = resAsistencias.v ?? []
+  const justificaciones = resJustificaciones.v ?? []
 
   return {
-    atleta,
-    nivel,
-    habilidades,
-    progreso: delAtleta(progreso),
-    notas: delAtleta(notas),
-    asistencias: delAtleta(asistencias),
-    justificaciones: delAtleta(justificaciones),
-  };
+    atleta: {
+      id: atletaId,
+      nombre: usuario?.nombre ?? '',
+      apellido: usuario?.apellido ?? '',
+      nivel: nivel?.categoria ?? '',
+      // la edad sale de la fecha de nacimiento del perfil (null si aún no la ha registrado)
+      edad: calcularEdad(String(miPerfil?.perfil?.fechaNacimiento ?? '').slice(0, 10)),
+    },
+    nivel: nivel ?? { id: null, categoria: '', entrenador: '', horarios: [] },
+    habilidades: habilidades.filter((h) => h.estado === 'activa'),
+    progreso,
+    // TODO(backend): las notas del entrenador no se pueden consultar (no hay endpoint de lectura).
+    notas: [],
+    asistencias,
+    justificaciones,
+    // Mensajes reales del backend por sección (null = cargó bien)
+    errores: { asistencia: resAsistencias.e?.message ?? null, justificaciones: resJustificaciones.e?.message ?? null },
+  }
 }
 
-const comoEnSemilla = (id) => (/^\d+$/.test(String(id)) ? Number(id) : id);
-
-export async function enviarJustificacion({ atleta, nivel, nivelId, fechaISO, motivo, archivo }) {
-  const todas = await pedir("/justificaciones");
-  const yaEnviada = todas.some((j) => mismoId(j.atletaId, atleta.id) && j.fecha === fechaISO);
-  if (yaEnviada) throw new Error("Ya enviaste una justificación para esta fecha.");
-
-  const horario = horarioDelDia(nivel.horarios, fechaISO);
-  return pedir("/justificaciones", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      atletaId: comoEnSemilla(atleta.id),
-      nivelId: comoEnSemilla(nivelId ?? nivel.id),
-      fecha: fechaISO,
-      horaInicio: horario?.inicio ?? "",
-      horaFin: horario?.fin ?? "",
-      motivo: motivo.trim(),
-      archivoNombre: archivo?.name ?? "",
-      archivoTamano: archivo ? formatearTamano(archivo.size) : "",
-      estado: "pendiente",
-      observacion: "",
-      fechaRevision: "",
-    }),
-  });
+// El atleta justifica una inasistencia ya registrada en esa fecha. El atleta sale del token (el backend usa la sesión):
+// aquí solo se envía la asistencia, el motivo y, si hay, el soporte como { nombre, contenido: data-URL }.
+export async function enviarJustificacion({ atleta, fechaISO, motivo, archivo }) {
+  const errorArchivo = validarSoporte(archivo)
+  if (errorArchivo) throw new Error(errorArchivo)
+  const { data: registros } = await asistenciaApi.list({ usuario: atleta.id, fecha: fechaISO })
+  const asistencia = (registros ?? [])[0]
+  if (!asistencia) throw new Error('No hay una inasistencia registrada para esa fecha.')
+  const cuerpo = { asistencia: asistencia._id, motivo: motivo.trim() }
+  if (archivo) cuerpo.archivo = { nombre: archivo.name, contenido: await leerComoDataURL(archivo) }   // sin archivo, no se envía el campo
+  const { data } = await justificacionesApi.create(cuerpo)
+  return aJustificacion(data)
 }
