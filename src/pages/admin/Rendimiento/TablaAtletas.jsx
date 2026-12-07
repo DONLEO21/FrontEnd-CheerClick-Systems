@@ -1,6 +1,8 @@
 import imgusuario from "../../../assets/icons/usuario.png";
 
-function TablaAtletas({ atletas, onVerAtleta, onEditarAtleta, onRegistrarAtleta, onEliminarAtleta }) {
+import EstadoError from "../../../components/Compartidos/EstadoError";
+
+function TablaAtletas({ atletas, cargando = false, error = "", onReintentar, onVerAtleta, onEditarAtleta, onRegistrarAtleta, onEliminarAtleta }) {
     const obtenerEstiloNivel = (nivel) => {
         switch (nivel?.toLowerCase().trim()) {
         case "nivel formativo king":
@@ -20,8 +22,8 @@ function TablaAtletas({ atletas, onVerAtleta, onEditarAtleta, onRegistrarAtleta,
 
 
   return (
-    <section id="panel" className="container mt-4">
-      <table id="tabla" className="table align-middle">
+    <section className="container mt-4 adm-rendimiento-panel">
+      <table className="table align-middle adm-rendimiento-tabla">
         <thead>
           <tr>
             <th>Atleta</th>
@@ -52,7 +54,7 @@ function TablaAtletas({ atletas, onVerAtleta, onEditarAtleta, onRegistrarAtleta,
                   </div>
                 </td>
 
-                <td className="edad-ne">{atleta.edad}</td>
+                <td className="edad-ne">{atleta.edad || "—"}</td>
 
                 <td>
                   <button
@@ -63,6 +65,15 @@ function TablaAtletas({ atletas, onVerAtleta, onEditarAtleta, onRegistrarAtleta,
                   </button>
                 </td>
                 <td className="edad-ne">
+                  {atleta.rendimiento === null ? (
+                    // Atleta sin ninguna evaluación: se muestra claro y se ofrece registrarla
+                    <div className="adm-rendimiento-sin">
+                      <span>Sin rendimiento registrado</span>
+                      <button type="button" className="adm-rendimiento-sin__btn" onClick={() => onRegistrarAtleta(atleta)}>
+                        Registrar
+                      </button>
+                    </div>
+                  ) : (
                   <div className="d-flex align-items-center gap-2">
                     <div className="barra-ren progress flex-grow-1" style={{ height: "10px" }}>
                       <div
@@ -76,10 +87,11 @@ function TablaAtletas({ atletas, onVerAtleta, onEditarAtleta, onRegistrarAtleta,
                     </div>
                     <span>{atleta.rendimiento}%</span>
                   </div>
+                  )}
                 </td>
 
                 <td>
-                  <div id="con-acci" className="d-flex gap-1">
+                  <div className="d-flex gap-1 adm-rendimiento-con-acci">
                     <button
                         type="button"
                         className="btn-ojo btn-sm btn-light"
@@ -115,7 +127,7 @@ function TablaAtletas({ atletas, onVerAtleta, onEditarAtleta, onRegistrarAtleta,
           ) : (
             <tr>
               <td colSpan="5" className="text-center py-4 text-muted">
-                No se encontraron atletas que coincidan con la búsqueda.
+                {cargando ? "Cargando atletas…" : error ? <EstadoError mensaje={error} onReintentar={onReintentar} /> : "No se encontraron atletas que coincidan con la búsqueda."}
               </td>
             </tr>
           )}

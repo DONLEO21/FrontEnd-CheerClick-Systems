@@ -53,6 +53,7 @@ export default function App() {
         <Route element={area('entrenador', menuEntrenador, 'Entrenador', '/entrenador')}>
           <Route path="/entrenador" element={<DashboardEntrenador />} />
           <Route path="/entrenador/asistencia" element={<EntreAsistencia />} />
+          <Route path="/entrenador/rendimiento" element={<RendimientoAdmin esEntrenador />} />
           <Route path="/entrenador/perfil" element={<PerfilUsuario rol="entrenador" />} />
           <Route path="/entrenador/*" element={<Navigate to="/entrenador" replace />} />
         </Route>
