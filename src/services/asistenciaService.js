@@ -36,13 +36,15 @@ const aRegistro = (a) => ({
 // El backend ya limita los niveles según el rol (el entrenador solo ve los suyos)
 export const obtenerNiveles = () => listarNiveles()
 
-export async function obtenerAtletasPorNivel(nivelId, fechaISO = hoyISO()) {
+// `bloqueo`: por que no se puede tomar la lista ese dia (vacio si se puede)
+export async function obtenerPlanilla(nivelId, fechaISO = hoyISO()) {
   const { data } = await asistenciaApi.planilla({ nivel: nivelId, fecha: fechaISO })
-  return (data?.atletas ?? []).map(({ usuario: u, aviso }) => ({
+  const atletas = (data?.atletas ?? []).map(({ usuario: u, aviso }) => ({
     id: u._id, nombre: u.nombre, apellido: u.apellido, codigo: u.codigo, nivelId,
     // justificacion que envio antes de la sesion
     aviso: aviso ? { estado: aviso.estado.toLowerCase(), motivo: aviso.motivo } : null,
   }))
+  return { atletas, bloqueo: data?.bloqueo ?? '' }
 }
 
 export async function obtenerRegistrosDia(nivelId, fechaISO) {

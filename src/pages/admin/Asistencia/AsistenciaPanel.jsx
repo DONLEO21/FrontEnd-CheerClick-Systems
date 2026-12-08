@@ -6,7 +6,7 @@ import ModalConfirmar from "../../../components/Compartidos/ModalConfirmar";
 import ModalConsultar from "./ModalConsultar";
 import EstadoError from "../../../components/Compartidos/EstadoError";
 import {
-  obtenerAtletasPorNivel,
+  obtenerPlanilla,
   obtenerRegistrosDia,
   guardarAsistenciaDia,
 } from "../../../services/asistenciaService";
@@ -24,6 +24,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo, nivelInicial,
   const [nivelActivoId, setNivelActivoId] = useState(nivelInicial ?? niveles?.[0]?.id ?? null);
   const [atletas, setAtletas] = useState([]);
   const [estados, setEstados] = useState({});
+  const [bloqueo, setBloqueo] = useState(""); // ese dia el nivel no entrena
   const [guardada, setGuardada] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -55,11 +56,12 @@ export default function AsistenciaPanel({ niveles = [], subtitulo, nivelInicial,
     setError("");
 
     Promise.all([
-      obtenerAtletasPorNivel(nivelActivoIdEfectivo, fecha),
+      obtenerPlanilla(nivelActivoIdEfectivo, fecha),
       obtenerRegistrosDia(nivelActivoIdEfectivo, fecha),
     ])
-      .then(([listaAtletas, registrosDia]) => {
+      .then(([{ atletas: listaAtletas, bloqueo: motivo }, registrosDia]) => {
         if (cancelado) return;
+        setBloqueo(motivo);
         setAtletas(listaAtletas);
         const mapaEstados = {};
         // los que avisaron y ya tienen la justificacion aprobada salen marcados
@@ -78,6 +80,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo, nivelInicial,
         // Se muestra el mensaje REAL del backend (permiso, nivel inactivo…), no uno genérico de conexión
         if (!cancelado) {
           setAtletas([]);
+          setBloqueo("");
           setError(e?.message || "No se pudieron cargar los atletas del nivel.");
         }
       })
@@ -276,6 +279,12 @@ export default function AsistenciaPanel({ niveles = [], subtitulo, nivelInicial,
             <p className="asist-cargando">Cargando atletas…</p>
           ) : error ? (
             <EstadoError mensaje={error} onReintentar={() => setRecarga((n) => n + 1)} />
+          ) : bloqueo ? (
+            <div className="asist-bloqueo" role="status">
+              <i className="bi bi-calendar-x" aria-hidden="true" />
+              <strong>No se puede tomar asistencia</strong>
+              <span>{bloqueo} ({formatearFechaLarga(fecha)}).</span>
+            </div>
           ) : atletas.length === 0 ? (
             <p className="asist-cargando">No hay atletas registrados en este nivel.</p>
           ) : atletasFiltrados.length === 0 ? (
@@ -309,6 +318,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo, nivelInicial,
           )}
         </div>
 
+        {!bloqueo && (<>
         <div className="asist-footer-bar">
           {!guardada ? (
             <button type="button" className="btn-guardar btn-guardar-normal" onClick={() => setConfirmando(true)} disabled={cargando || guardando || resumen.sinMarcar === atletas.length} aria-busy={guardando}>
@@ -349,6 +359,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo, nivelInicial,
             : "Recuerda guardar la asistencia antes de cerrar la sesión. Los cambios no guardados se perderán."}
           {ultimoCambio && ` Último cambio: ${ultimoCambio.responsable}, ${textoFechaHora(ultimoCambio.actualizado)}.`}
         </div>
+        </>)}
       </div>
 
       <ModalConfirmar
