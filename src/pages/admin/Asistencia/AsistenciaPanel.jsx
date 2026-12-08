@@ -20,8 +20,8 @@ const ultimoCambioDe = (registros) =>
 const textoFechaHora = (valor) =>
   new Date(valor).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" });
 
-export default function AsistenciaPanel({ niveles = [], subtitulo }) {
-  const [nivelActivoId, setNivelActivoId] = useState(niveles?.[0]?.id ?? null);
+export default function AsistenciaPanel({ niveles = [], subtitulo, nivelInicial, fechaInicial }) {
+  const [nivelActivoId, setNivelActivoId] = useState(nivelInicial ?? niveles?.[0]?.id ?? null);
   const [atletas, setAtletas] = useState([]);
   const [estados, setEstados] = useState({});
   const [guardada, setGuardada] = useState(false);
@@ -40,7 +40,7 @@ export default function AsistenciaPanel({ niveles = [], subtitulo }) {
   const [ultimoCambio, setUltimoCambio] = useState(null);
 
   const fechaHoy = fechaHoyISO();
-  const [fecha, setFecha] = useState(fechaHoy);
+  const [fecha, setFecha] = useState(fechaInicial && fechaInicial <= fechaHoy ? fechaInicial : fechaHoy);
   const esHoy = fecha === fechaHoy;
 
   const nivelActivoIdEfectivo = niveles.some((n) => n.id === nivelActivoId)

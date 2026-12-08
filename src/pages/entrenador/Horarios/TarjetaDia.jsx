@@ -8,7 +8,9 @@ export default function TarjetaDia({
   sesion,
   hayEntrenamiento,
   diasEntrenamiento,
-  onMarcarAsistencia,
+  asistenciaRegistrada,
+  motivoBloqueo,
+  onIrAAsistencia,
   onEditarSesion,
 }) {
   const nombresDias = diasEntrenamiento
@@ -77,11 +79,13 @@ export default function TarjetaDia({
 
           <div className="acciones-tarjeta-dia">
             <button
-              className={`btn-marcar ${sesion.asistenciaMarcada ? "marcada" : ""}`}
-              onClick={onMarcarAsistencia}
+              type="button"
+              className={`btn-marcar ${asistenciaRegistrada ? "marcada" : ""}`}
+              onClick={onIrAAsistencia}
+              disabled={!!motivoBloqueo}
             >
               <i className="bi bi-check-lg" />
-              {sesion.asistenciaMarcada ? "Asistencia marcada" : "Marcar asistencia"}
+              {asistenciaRegistrada ? "Ver asistencia" : "Tomar asistencia"}
             </button>
 
             <button className="btn-editar-horario" onClick={onEditarSesion}>
@@ -89,6 +93,7 @@ export default function TarjetaDia({
               Editar sesión
             </button>
           </div>
+          {motivoBloqueo && <small className="nota-asistencia">{motivoBloqueo}</small>}
         </div>
       ) : (
         <div className="mensaje-sin-entrenamiento">

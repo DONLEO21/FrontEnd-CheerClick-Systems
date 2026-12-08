@@ -13,6 +13,7 @@ export default function CalendarioMes({
   diaSeleccionado,
   diasEntrenamiento,
   sesiones,
+  fechasRegistradas,
   onSeleccionarDia,
   onMesAnterior,
   onMesSiguiente,
@@ -52,6 +53,7 @@ export default function CalendarioMes({
           const clases = ["dia-calendario"];
           if (esDiaEntrenamiento(anio, mes, dia, diasEntrenamiento)) clases.push("entrenamiento");
           if (tieneTiposGuardados(dia)) clases.push("con-tipo-guardado");
+          if (fechasRegistradas.has(claveFecha(anio, mes, dia))) clases.push("con-asistencia");
           if (esHoy(anio, mes, dia)) clases.push("hoy");
           if (dia === diaSeleccionado) clases.push("seleccionado");
 
@@ -74,6 +76,9 @@ export default function CalendarioMes({
         </li>
         <li className="elemento-leyenda">
           <span className="punto-leyenda punto-guardado" /> <span>Tipo guardado</span>
+        </li>
+        <li className="elemento-leyenda">
+          <span className="punto-leyenda punto-asistencia" /> <span>Asistencia registrada</span>
         </li>
         <li className="elemento-leyenda">
           <span className="punto-leyenda punto-hoy" /> <span>Hoy</span>

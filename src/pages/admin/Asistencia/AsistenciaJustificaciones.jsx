@@ -5,7 +5,7 @@ import { obtenerJustificaciones } from "../../../services/justificacionesService
 import EstadoError from "../../../components/Compartidos/EstadoError";
 import "./Asistencia.css";
 
-function AsistenciaJustificacionesContenido({ niveles = [], subtitulo, cargandoNiveles = false, errorNiveles = "", onReintentarNiveles }) {
+function AsistenciaJustificacionesContenido({ niveles = [], subtitulo, cargandoNiveles = false, errorNiveles = "", onReintentarNiveles, nivelInicial, fechaInicial, onVolver }) {
   const [vista, setVista] = useState("asistencia"); // "asistencia" | "justificaciones"
   // TODO: el contador de pendientes aún no se muestra en la UI
   // eslint-disable-next-line no-unused-vars
@@ -34,6 +34,11 @@ function AsistenciaJustificacionesContenido({ niveles = [], subtitulo, cargandoN
 
   return (
     <div className="p-4">
+      {onVolver && (
+        <button type="button" className="btn btn-link btn-sm text-secondary text-decoration-none p-0 mb-3" onClick={onVolver}>
+          ← Volver a horarios
+        </button>
+      )}
       <div className="ui-tabs" role="tablist" style={{ marginBottom: 16 }}>
         <button
           type="button"
@@ -70,7 +75,7 @@ function AsistenciaJustificacionesContenido({ niveles = [], subtitulo, cargandoN
       ) : errorNiveles ? (
         <EstadoError mensaje={errorNiveles} onReintentar={onReintentarNiveles} />
       ) : vista === "asistencia" ? (
-        <AsistenciaPanel niveles={niveles} subtitulo={subtitulo} />
+        <AsistenciaPanel niveles={niveles} subtitulo={subtitulo} nivelInicial={nivelInicial} fechaInicial={fechaInicial} />
       ) : (
         <JustificacionesPanel
           niveles={niveles}

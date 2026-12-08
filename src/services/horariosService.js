@@ -144,8 +144,7 @@ export async function alternarCompetencia(torneo) {
 }
 
 /* ───────── SESIONES de entrenamiento (backend: /horarios) ───────── */
-// TODO(backend): el backend no guarda "asistencia marcada" ni varios tipos por sesión.
-//   Los tipos se guardan unidos por coma en el campo "tipo"; "asistenciaMarcada" solo vive en pantalla.
+// TODO(backend): el backend no guarda varios tipos por sesión. Se guardan unidos por coma en el campo "tipo".
 const sesionDesdeApi = (h) => ({
   id: h._id,
   nivelId: idDe(h.nivel),
@@ -157,7 +156,6 @@ const sesionDesdeApi = (h) => ({
   notas: h.notasIndicaciones ?? '',
   estado: (h.estado ?? 'Activa').toLowerCase(),
   tipos: (h.tipo ?? '').split(',').map((t) => t.trim()).filter((t) => t && t !== 'Entrenamiento'),
-  asistenciaMarcada: false,
 })
 
 const capital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -183,17 +181,14 @@ export async function listarSesiones(nivelId) {
 
 // Crea la sesión (completa) o modifica solo los campos recibidos
 export async function guardarSesion(sesionExistente, cambios, base) {
-  const { asistenciaMarcada, ...resto } = cambios
   let h
   if (sesionExistente) {
-    ;({ data: h } = await horariosApi.update(sesionExistente.id, sesionAApi(resto)))
+    ;({ data: h } = await horariosApi.update(sesionExistente.id, sesionAApi(cambios)))
   } else {
-    const completa = { ...base, ...resto }
+    const completa = { ...base, ...cambios }
     ;({ data: h } = await horariosApi.create({ tipo: 'Entrenamiento', ...sesionAApi(completa), enfoque: completa.enfoque || 'Entrenamiento' }))
   }
-  const s = sesionDesdeApi(h)
-  s.asistenciaMarcada = asistenciaMarcada ?? sesionExistente?.asistenciaMarcada ?? false
-  return s
+  return sesionDesdeApi(h)
 }
 
 /* ───────── sesiones para el atleta ───────── */

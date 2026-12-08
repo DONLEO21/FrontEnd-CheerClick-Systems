@@ -57,13 +57,13 @@ export function etiquetaFechaLarga(anio, mes, dia) {
   return `${capital}, ${dia} de ${MESES_ES[mes].toLowerCase()}`;
 }
 
-export function contarDiasEntrenamiento(anio, mes, diasEntrenamiento) {
+export function fechasDeEntrenamiento(anio, mes, diasEntrenamiento) {
   const total = new Date(anio, mes + 1, 0).getDate();
-  let n = 0;
+  const fechas = [];
   for (let d = 1; d <= total; d++) {
-    if (esDiaEntrenamiento(anio, mes, d, diasEntrenamiento)) n++;
+    if (esDiaEntrenamiento(anio, mes, d, diasEntrenamiento)) fechas.push(claveFecha(anio, mes, d));
   }
-  return n;
+  return fechas;
 }
 
 export function celdasDelMes(anio, mes) {
@@ -93,6 +93,5 @@ export function sesionPorDefecto(nivel, fecha, numeroDiaSemana) {
     notas: "",
     estado: "activa",
     tipos: [],
-    asistenciaMarcada: false,
   };
 }

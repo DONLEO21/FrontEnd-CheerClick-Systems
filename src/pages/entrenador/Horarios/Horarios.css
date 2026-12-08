@@ -157,6 +157,12 @@
   color: #1a7a40;
 }
 
+:where(.ent-horarios) .asistencia-badge.neutra {
+  background: #f5f5f5;
+  border-color: #d0d0d0;
+  color: #666;
+}
+
 :where(.ent-horarios) .asistencia-badge.pendiente {
   background: #fff8e7;
   border-color: #f39c12;
@@ -329,6 +335,27 @@
 :where(.ent-horarios) .btn-marcar:hover {
   background: var(--rojo-hover);
   transform: translateY(-1px);
+}
+
+:where(.ent-horarios) .btn-marcar:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+:where(.ent-horarios) .nota-asistencia {
+  display: block;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #777;
+}
+
+:where(.ent-horarios) .btn-reintentar-resumen {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--rojo);
+  font-weight: 600;
 }
 
 :where(.ent-horarios) .btn-marcar.marcada {
@@ -751,6 +778,24 @@
   outline-offset: -2px;
 }
 
+:where(.ent-horarios) .dia-calendario.con-asistencia {
+  position: relative;
+}
+
+:where(.ent-horarios) .dia-calendario.con-asistencia::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #2563eb;
+}
+
+:where(.ent-horarios) .dia-calendario.con-asistencia.seleccionado::after {
+  background: #fff;
+}
+
 :where(.ent-horarios) .dia-calendario.hoy {
   background: var(--rojo-light);
   color: var(--rojo);
@@ -800,6 +845,11 @@
 :where(.ent-horarios) .punto-entrenamiento {
   background: #fef9e7;
   border: 1px solid #f4c430;
+}
+
+:where(.ent-horarios) .punto-asistencia {
+  background: #2563eb;
+  border-radius: 50%;
 }
 
 :where(.ent-horarios) .punto-guardado {

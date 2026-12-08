@@ -1,6 +1,7 @@
 
 import "./Horarios.css";
 import { useState, useEffect, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import CalendarioMes from "./CalendarioMes";
 import TarjetaDia from "./TarjetaDia";
@@ -11,6 +12,8 @@ import SelectorNivel from "./SelectorNivel";
 import AvisoToast from "../../../components/Compartidos/AvisoToast";
 import useAviso from "../../../hooks/useAviso";
 import { listarNiveles, listarSesiones, guardarSesion as guardarSesionApi } from "../../../services/horariosService";
+import { obtenerRegistrosMes, construirMapaAsistencia, resumirMes } from "../../../services/asistenciaService";
+import { fechaHoyISO } from "../../../services/data";
 
 import {
   TIPOS_BASE,
@@ -18,13 +21,16 @@ import {
   esDiaEntrenamiento,
   claveFecha,
   etiquetaFechaLarga,
-  contarDiasEntrenamiento,
+  fechasDeEntrenamiento,
   sesionPorDefecto,
 } from "./calendarioData";
 
 // Siempre muestra los niveles del usuario como ENTRENADOR (el backend los limita: entrenador, o administrador con el rol
 // adicional en la vista de entrenador). Con varios niveles hay un selector; con uno solo, el nivel va fijo.
 function HorariosEntrenadorContenido() {
+  const navigate = useNavigate();
+  // al volver de asistencia se abre el mismo nivel y dia
+  const { state: origen } = useLocation();
 
   const [niveles, setNiveles] = useState([]);
   const [sesiones, setSesiones] = useState([]);
@@ -62,8 +68,8 @@ function HorariosEntrenadorContenido() {
 
   useEffect(() => {
     if (!niveles.length || nivelActivoId !== null) return;
-    setNivelActivoId(niveles[0].id);
-  }, [niveles, nivelActivoId]);
+    setNivelActivoId(niveles.find((n) => n.id === origen?.nivelId)?.id ?? niveles[0].id);
+  }, [niveles, nivelActivoId, origen]);
 
   const nivelActivo = useMemo(
     () => niveles.find((n) => String(n.id) === String(nivelActivoId)) || null,
@@ -75,7 +81,7 @@ function HorariosEntrenadorContenido() {
     [nivelActivo]
   );
 
-  const hoy = new Date();
+  const hoy = origen?.fecha ? new Date(`${origen.fecha}T00:00:00`) : new Date();
   const [anio, setAnio] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth());
   const [dia, setDia] = useState(hoy.getDate());
@@ -94,6 +100,60 @@ function HorariosEntrenadorContenido() {
   const hayEntrenamiento =
     !!nivelActivo && esDiaEntrenamiento(anio, mes, dia, diasEntrenamiento);
 
+
+  // asistencia real del mes que se esta viendo
+  const claveMes = `${nivelActivoId}-${anio}-${mes}`;
+  const [asistenciaMes, setAsistenciaMes] = useState({ clave: "", registros: [], error: false });
+  const [recargaAsistencia, setRecargaAsistencia] = useState(0);
+
+  useEffect(() => {
+    if (!nivelActivoId) return;
+    let activo = true;
+    const clave = `${nivelActivoId}-${anio}-${mes}`;
+    setAsistenciaMes({ clave: "", registros: [], error: false });
+    obtenerRegistrosMes(nivelActivoId, anio, mes)
+      .then((registros) => activo && setAsistenciaMes({ clave, registros, error: false }))
+      .catch(() => activo && setAsistenciaMes({ clave, registros: [], error: true }));
+    return () => {
+      activo = false;
+    };
+  }, [nivelActivoId, anio, mes, recargaAsistencia]);
+
+  const asistenciaLista = asistenciaMes.clave === claveMes && !asistenciaMes.error;
+  const errorAsistencia = asistenciaMes.clave === claveMes && asistenciaMes.error;
+
+  const fechasRegistradas = useMemo(
+    () => new Set(asistenciaLista ? asistenciaMes.registros.map((r) => r.fecha) : []),
+    [asistenciaLista, asistenciaMes]
+  );
+
+  const fechaHoy = fechaHoyISO();
+  const asistenciaDelDia = (() => {
+    if (fechasRegistradas.has(fechaActiva)) return { clase: "registrada", icono: "bi-check-circle", texto: "Registrada" };
+    if (!hayEntrenamiento) return { clase: "neutra", icono: "bi-dash-circle", texto: "Sin sesión" };
+    if (sesionActiva.estado !== "activa") {
+      return { clase: "neutra", icono: "bi-x-circle", texto: sesionActiva.estado === "cancelada" ? "Cancelada" : "Suspendida" };
+    }
+    if (fechaActiva > fechaHoy) return { clase: "neutra", icono: "bi-calendar-event", texto: "Próxima" };
+    if (errorAsistencia) return { clase: "neutra", icono: "bi-exclamation-circle", texto: "No disponible" };
+    if (!asistenciaLista) return { clase: "neutra", icono: "bi-clock", texto: "Cargando…" };
+    return { clase: "pendiente", icono: "bi-clock", texto: "Pendiente" };
+  })();
+
+  const asistenciaRegistrada = asistenciaDelDia.clase === "registrada";
+  // por que no se puede tomar la lista de ese dia
+  const motivoBloqueo = nivelActivo?.inhabilitado
+    ? "El nivel está inhabilitado."
+    : asistenciaRegistrada
+      ? ""
+      : sesionActiva.estado !== "activa"
+        ? "Esta sesión no se va a realizar."
+        : fechaActiva > fechaHoy
+          ? "Podrás tomar la asistencia el día de la sesión."
+          : "";
+
+  const irAAsistencia = () =>
+    navigate("/entrenador/asistencia", { state: { nivelId: nivelActivoId, fecha: fechaActiva } });
 
   const [tiposPersonalizados, setTiposPersonalizados] = useState([]);
   const [tiposSeleccionados, setTiposSeleccionados] = useState([]);
@@ -145,17 +205,6 @@ function HorariosEntrenadorContenido() {
         setGuardadoOk(true);
         mostrarAviso("Tipos de entrenamiento guardados.", "ok");
         setTimeout(() => setGuardadoOk(false), 2000);
-      })
-      .catch(avisoErrorApi);
-  };
-
-  const marcarAsistencia = () => {
-    persistirSesion({ asistenciaMarcada: !sesionActiva.asistenciaMarcada })
-      .then((s) => {
-        mostrarAviso(
-          s.asistenciaMarcada ? "Asistencia marcada." : "Asistencia desmarcada.",
-          "ok"
-        );
       })
       .catch(avisoErrorApi);
   };
@@ -213,17 +262,26 @@ function HorariosEntrenadorContenido() {
   };
 
   const totales = useMemo(() => {
-    const totalSesiones = contarDiasEntrenamiento(anio, mes, diasEntrenamiento);
-    const prefijoMes = `${anio}-${String(mes + 1).padStart(2, "0")}`;
-    const delMes = sesionesDelNivel.filter((s) => s.fecha.startsWith(prefijoMes));
+    const noRealizadas = new Set(sesionesDelNivel.filter((s) => s.estado !== "activa").map((s) => s.fecha));
+    // tambien cuentan los dias extra en los que se tomo lista
+    const fechas = new Set([
+      ...fechasDeEntrenamiento(anio, mes, diasEntrenamiento).filter((f) => !noRealizadas.has(f)),
+      ...fechasRegistradas,
+    ]);
 
-    const asistidas = delMes.filter((s) => s.asistenciaMarcada).length;
-    const canceladas = delMes.filter((s) => s.estado !== "activa").length;
-    const faltadas = Math.max(0, totalSesiones - asistidas - canceladas);
-    const porcentaje = totalSesiones ? Math.round((asistidas / totalSesiones) * 100) : 0;
+    const mapa = construirMapaAsistencia(asistenciaLista ? asistenciaMes.registros : []);
+    const r = resumirMes(mapa, Object.keys(mapa), fechaHoy);
 
-    return { sesiones: totalSesiones, asistidas, faltadas, tardes: 0, porcentaje };
-  }, [anio, mes, diasEntrenamiento, sesionesDelNivel]);
+    return {
+      sesiones: fechas.size,
+      tomadas: fechasRegistradas.size,
+      asistencias: r.presentes + r.inpuntuales,
+      faltas: r.faltas,
+      tardes: r.inpuntuales,
+      justificadas: r.justificadas,
+      porcentaje: r.porcentaje,
+    };
+  }, [anio, mes, diasEntrenamiento, sesionesDelNivel, fechasRegistradas, asistenciaLista, asistenciaMes, fechaHoy]);
 
 
   if (cargando) {
@@ -285,15 +343,11 @@ function HorariosEntrenadorContenido() {
             </div>
           )}
 
-          <div
-            className={`asistencia-badge ${
-              sesionActiva.asistenciaMarcada ? "registrada" : "pendiente"
-            }`}
-          >
-            <i className={`bi ${sesionActiva.asistenciaMarcada ? "bi-check-circle" : "bi-clock"}`} />
+          <div className={`asistencia-badge ${asistenciaDelDia.clase}`}>
+            <i className={`bi ${asistenciaDelDia.icono}`} />
             <div className="texto-insignia">
               <small>Asistencia del día:</small>
-              <strong>{sesionActiva.asistenciaMarcada ? "Registrada" : "Pendiente"}</strong>
+              <strong>{asistenciaDelDia.texto}</strong>
             </div>
           </div>
         </div>
@@ -308,7 +362,9 @@ function HorariosEntrenadorContenido() {
             sesion={sesionActiva}
             hayEntrenamiento={hayEntrenamiento}
             diasEntrenamiento={diasEntrenamiento}
-            onMarcarAsistencia={marcarAsistencia}
+            asistenciaRegistrada={asistenciaRegistrada}
+            motivoBloqueo={motivoBloqueo}
+            onIrAAsistencia={irAAsistencia}
             onEditarSesion={abrirModal}
           />
 
@@ -331,12 +387,20 @@ function HorariosEntrenadorContenido() {
             diaSeleccionado={dia}
             diasEntrenamiento={diasEntrenamiento}
             sesiones={sesionesDelNivel}
+            fechasRegistradas={fechasRegistradas}
             onSeleccionarDia={setDia}
             onMesAnterior={mesAnterior}
             onMesSiguiente={mesSiguiente}
           />
 
-          <ResumenMes anio={anio} mes={mes} totales={totales} />
+          <ResumenMes
+            anio={anio}
+            mes={mes}
+            totales={totales}
+            cargando={!asistenciaLista && !errorAsistencia}
+            error={errorAsistencia}
+            onReintentar={() => setRecargaAsistencia((n) => n + 1)}
+          />
         </div>
       </div>
 

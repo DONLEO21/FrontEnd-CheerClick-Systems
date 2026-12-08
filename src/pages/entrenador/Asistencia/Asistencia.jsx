@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import AsistenciaJustificaciones from "../../../pages/admin/Asistencia/AsistenciaJustificaciones";
 import { obtenerNiveles } from "../../../services/asistenciaService";
 import EstadoError from "../../../components/Compartidos/EstadoError";
 
 export default function Asistencia() {
+  const navigate = useNavigate();
+  // nivel y dia elegidos en horarios
+  const { state: origen } = useLocation();
   const [niveles, setNiveles] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -50,7 +54,11 @@ export default function Asistencia() {
 
   return (
     <AsistenciaJustificaciones
+      key={`${origen?.nivelId ?? ""}-${origen?.fecha ?? ""}`}
       niveles={niveles}
+      nivelInicial={origen?.nivelId}
+      fechaInicial={origen?.fecha}
+      onVolver={origen?.fecha ? () => navigate("/entrenador/horarios", { state: origen }) : undefined}
       subtitulo={
         niveles.length > 1
           ? "Asistencia de tus niveles asignados."
