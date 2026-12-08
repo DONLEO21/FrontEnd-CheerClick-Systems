@@ -22,6 +22,7 @@ export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/,
 export const TOKEN_STORAGE_KEY = 'cheerclick:token';
 const USUARIO_STORAGE_KEY = 'cheerclick:usuario';
 const ROL_ACTIVO_STORAGE_KEY = 'cheerclick:rol-activo';
+const ACTIVIDAD_STORAGE_KEY = 'cheerclick:ultima-actividad';
 
 export const RUTA_LOGIN = '/acceso?view=login';
 
@@ -65,6 +66,13 @@ export const almacenSesion = {
   fijarRolActivo(rol) {
     try { localStorage.setItem(ROL_ACTIVO_STORAGE_KEY, rol); } catch { /* almacenamiento no disponible */ }
   },
+  // Momento (ms) de la última actividad, para el cierre por inactividad (utils/inactividad.js)
+  ultimaActividad() {
+    try { return Number(localStorage.getItem(ACTIVIDAD_STORAGE_KEY)) || null; } catch { return null; }
+  },
+  marcarActividad() {
+    try { localStorage.setItem(ACTIVIDAD_STORAGE_KEY, String(Date.now())); } catch { /* almacenamiento no disponible */ }
+  },
   guardar(token, usuario) {
     try {
       if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
@@ -83,6 +91,7 @@ export const almacenSesion = {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       localStorage.removeItem(USUARIO_STORAGE_KEY);
       localStorage.removeItem(ROL_ACTIVO_STORAGE_KEY);
+      localStorage.removeItem(ACTIVIDAD_STORAGE_KEY);
     } catch { /* almacenamiento no disponible */ }
   },
 };

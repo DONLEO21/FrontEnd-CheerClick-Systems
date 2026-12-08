@@ -14,6 +14,7 @@ import { AlertTriangle, CheckCircle2, X } from "lucide-react";
  *     textoConfirmar="Sí, eliminar"
  *     cargando={guardando}
  *     onConfirmar={...} onCancelar={...}
+ *     onCerrar={...}                 // opcional: X, Escape y clic en el fondo (por defecto, lo mismo que onCancelar)
  *   >contenido extra opcional</ModalConfirmar>
  */
 export default function ModalConfirmar({
@@ -28,6 +29,7 @@ export default function ModalConfirmar({
   error = "",
   onConfirmar,
   onCancelar,
+  onCerrar = onCancelar,
 }) {
   const ref = useRef(null);
 
@@ -45,13 +47,13 @@ export default function ModalConfirmar({
       ref={ref}
       className="ui-confirmar"
       aria-labelledby="ui-confirmar-titulo"
-      onCancel={(e) => { e.preventDefault(); if (!cargando) onCancelar?.(); }}
-      onClick={(e) => { if (e.target === ref.current && !cargando) onCancelar?.(); }}
+      onCancel={(e) => { e.preventDefault(); if (!cargando) onCerrar?.(); }}
+      onClick={(e) => { if (e.target === ref.current && !cargando) onCerrar?.(); }}
     >
       <div className="ui-confirmar__cabeza">
         <span className={`ui-confirmar__icono ui-confirmar__icono--${tipo}`} aria-hidden="true"><Icono size={22} /></span>
         <h2 id="ui-confirmar-titulo" className="ui-confirmar__titulo">{titulo}</h2>
-        <button type="button" className="ui-confirmar__cerrar" aria-label="Cerrar" onClick={onCancelar} disabled={cargando}>
+        <button type="button" className="ui-confirmar__cerrar" aria-label="Cerrar" onClick={onCerrar} disabled={cargando}>
           <X size={18} />
         </button>
       </div>

@@ -44,6 +44,7 @@ export const haySesion = () => !!almacenSesion.token() && !!almacenSesion.usuari
 export async function iniciarSesion(email, contrasena) {
   const { token, data } = await authApi.login({ email: email.trim(), contrasena })
   const usuario = normalizarUsuario(data)
+  almacenSesion.marcarActividad()
   almacenSesion.guardar(token, usuario)
   fijarRolActivo(usuario.rol)   // cada inicio de sesión arranca con el rol principal
   limpiarCacheUsuario()
