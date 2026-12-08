@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import CampoClave from './CampoClave'
 import { restablecerClave } from '../../services/sesion'
+import { validarContrasena, PISTA_CONTRASENA } from '../../utils/contrasena'
 
 function RecuperarClave({ irA, correo, codigo }) {
   const [clave, setClave] = useState('')
@@ -11,7 +12,8 @@ function RecuperarClave({ irA, correo, codigo }) {
     e.preventDefault()
     setMensaje('')
 
-    if (!clave || clave.length < 8) return setMensaje('La contraseña debe tener mínimo 8 caracteres.')
+    const errorContrasena = validarContrasena(clave)
+    if (errorContrasena) return setMensaje(errorContrasena)
     if (clave !== confirmar) return setMensaje('Las contraseñas no coinciden.')
 
     try {
@@ -38,7 +40,7 @@ function RecuperarClave({ irA, correo, codigo }) {
         <label className="etiqueta" htmlFor="clave-nueva">Nueva contraseña</label>
         <CampoClave
           id="clave-nueva"
-          placeholder="Mínimo 8 caracteres"
+          placeholder={PISTA_CONTRASENA}
           value={clave}
           onChange={(e) => setClave(e.target.value)}
         />

@@ -1,16 +1,50 @@
 import { useEffect, useState } from 'react'
 import { X, User } from 'lucide-react'
 import CampoClave from '../../../components/auth/CampoClave'
+import RequisitosContrasena from '../../../components/auth/RequisitosContrasena'
+import { validarContrasena } from '../../../utils/contrasena'
 import { ROLES, ROLES_CREAR, NOMBRE_ROL } from './cuentasData.js'
+import { EMAIL_REGEX } from './edicionCuenta.js'
 import { listarNivelesOpciones, listarPlanesOpciones } from '../../../services/catalogos'
 
 const VACIO = {
   rol: ROLES[0], nombre: '', apellido: '', email: '', password: '', nivel: '', plan: '', tambienEntrenador: false,
 }
 
+// Orden de los campos en pantalla: el foco va al primero que tenga error
+const ORDEN = ['nombre', 'apellido', 'email', 'password', 'nivel', 'plan']
+const ID_CAMPO = {
+  nombre: 'crear-nombre', apellido: 'crear-apellido', email: 'crear-email',
+  password: 'crear-password', nivel: 'crear-nivel', plan: 'crear-plan',
+}
+// Nombre de cada campo en las respuestas del backend -> campo del formulario
+const CAMPO_DESDE_API = { contrasena: 'password', planAsociado: 'plan' }
+
+function validar(datos) {
+  const e = {}
+  if (!datos.nombre.trim()) e.nombre = 'Ingresa el nombre.'
+  if (!datos.apellido.trim()) e.apellido = 'Ingresa el apellido.'
+  const email = datos.email.trim()
+  if (!email) e.email = 'Ingresa el correo electrónico.'
+  else if (!EMAIL_REGEX.test(email)) e.email = 'Escribe un correo válido, p. ej. nombre@correo.com.'
+  if (validarContrasena(datos.password)) e.password = 'La contraseña aún no cumple los requisitos marcados en rojo.'
+  // el backend exige nivel a atletas y entrenadores; el administrador no lleva nivel ni plan
+  if (datos.rol !== 'administrador' && !datos.nivel) e.nivel = 'Selecciona el nivel.'
+  // el backend exige plan solo para atletas (el entrenador solo lleva nivel)
+  if (datos.rol === 'atleta' && !datos.plan) e.plan = 'Selecciona el plan asociado.'
+  return e
+}
+
+const enfocar = (errores) => {
+  const primero = ORDEN.find((c) => errores[c])
+  if (primero) document.getElementById(ID_CAMPO[primero])?.focus()
+}
+
 export default function ModalCrearUsuario({ onCerrar, onCrear, creando }) {
   const [datos, setDatos] = useState(VACIO)
-  const [mensaje, setMensaje] = useState('')
+  const [errores, setErrores] = useState({}) // { campo: mensaje } junto a cada campo
+  const [mensaje, setMensaje] = useState('') // errores que no son de un campo (p. ej. sin conexión)
+  const [intentado, setIntentado] = useState(false) // tras el primer intento, los requisitos que faltan se ven en rojo
   // Niveles y planes reales del club (vienen del backend)
   const [niveles, setNiveles] = useState([])
   const [planes, setPlanes] = useState([])
@@ -19,40 +53,67 @@ export default function ModalCrearUsuario({ onCerrar, onCrear, creando }) {
     listarPlanesOpciones().then(setPlanes).catch((e) => setMensaje(e.message))
   }, [])
 
-  const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }))
+  // Al corregir un campo su mensaje desaparece (no se queda un error viejo en pantalla)
+  const cambiar = (campo) => (e) => {
+    const valor = e.target.value
+    setDatos((d) => ({ ...d, [campo]: valor }))
+    setErrores((prev) => (prev[campo] ? { ...prev, [campo]: undefined } : prev))
+    if (campo === 'rol') setErrores((prev) => ({ ...prev, nivel: undefined, plan: undefined }))
+    setMensaje('')
+  }
 
   const enviar = async () => {
     setMensaje('')
-    const nombre = datos.nombre.trim()
-    const apellido = datos.apellido.trim()
-    const email = datos.email.trim()
-
-    if (!nombre) return setMensaje('Ingresa el nombre.')
-    if (!apellido) return setMensaje('Ingresa el apellido.')
-    if (!email) return setMensaje('Ingresa el correo electrónico.')
-    // el backend exige nivel a atletas y entrenadores; el administrador no lleva nivel ni plan
-    if (datos.rol !== 'administrador' && !datos.nivel) return setMensaje('Selecciona el nivel.')
-    // el backend exige plan solo para atletas (el entrenador solo lleva nivel)
-    if (datos.rol === 'atleta' && !datos.plan) return setMensaje('Selecciona el plan asociado.')
-    if (datos.password.length < 8) return setMensaje('La contraseña debe tener mínimo 8 caracteres.')
+    setIntentado(true)
+    const e = validar(datos)
+    setErrores(e)
+    if (Object.keys(e).length > 0) return enfocar(e)
 
     try {
-      await onCrear({ ...datos, nivel: datos.rol === 'administrador' ? '' : datos.nivel, plan: datos.rol === 'atleta' ? datos.plan : '', nombre, apellido, email })
-    } catch (e) {
-      setMensaje(e.message)
+      await onCrear({
+        ...datos,
+        nivel: datos.rol === 'administrador' ? '' : datos.nivel,
+        plan: datos.rol === 'atleta' ? datos.plan : '',
+        nombre: datos.nombre.trim(), apellido: datos.apellido.trim(), email: datos.email.trim(),
+      })
+    } catch (err) {
+      // Los errores por campo del backend (p. ej. correo ya registrado) se muestran junto a su campo
+      const delBackend = err.detalle?.errors
+      if (delBackend && !Array.isArray(delBackend)) {
+        const porCampo = {}
+        for (const [k, v] of Object.entries(delBackend)) {
+          const campo = CAMPO_DESDE_API[k] ?? k
+          if (ORDEN.includes(campo)) porCampo[campo] = v
+        }
+        if (Object.keys(porCampo).length > 0) {
+          setErrores(porCampo)
+          return enfocar(porCampo)
+        }
+      }
+      setMensaje(err.message)
     }
   }
 
+  const error = (campo) => errores[campo] && (
+    <small className="campo-error" id={`${ID_CAMPO[campo]}-error`} role="alert">{errores[campo]}</small>
+  )
+  const aria = (campo) => (errores[campo]
+    ? { 'aria-invalid': true, 'aria-describedby': `${ID_CAMPO[campo]}-error` }
+    : {})
+  const clase = (campo) => `campo${errores[campo] ? ' campo--error' : ''}`
+
   return (
+    // Se cierra solo si el clic EMPIEZA en el fondo: seleccionar texto y soltar fuera del modal no lo cierra
     <div className="modal-overlay modal-overlay--scroll"
-      onClick={(e) => e.target === e.currentTarget && onCerrar()}>
-      <div className="modal-dialogo modal--detalles" role="dialog" aria-modal="true">
+      onMouseDown={(e) => { if (e.target === e.currentTarget && !creando) onCerrar() }}>
+      <div className="modal-dialogo modal--detalles" role="dialog" aria-modal="true" aria-labelledby="crear-usuario-titulo">
         <div className="modal-cabeza">
-          <h2 className="modal-cabeza__titulo">Crear usuario</h2>
-          <button className="modal-cerrar" onClick={onCerrar}><X size={20} strokeWidth={2.5} /></button>
+          <h2 className="modal-cabeza__titulo" id="crear-usuario-titulo">Crear usuario</h2>
+          <button className="modal-cerrar" onClick={onCerrar} aria-label="Cerrar"><X size={20} strokeWidth={2.5} /></button>
         </div>
 
-        <div className="modal-cuerpo">
+        {/* autoComplete="off": el navegador no debe ofrecer el correo y la contraseña de quien está creando la cuenta */}
+        <form className="modal-cuerpo" autoComplete="off" noValidate onSubmit={(e) => { e.preventDefault(); enviar() }}>
           <div className="detalle-titulo-seccion detalle-titulo-seccion--inicio">
             <User size={14} strokeWidth={2} />
             Datos del usuario
@@ -72,43 +133,51 @@ export default function ModalCrearUsuario({ onCerrar, onCrear, creando }) {
 
             <div className="detalle-grupo">
               <label htmlFor="crear-nombre">Nombre</label>
-              <input className="campo" id="crear-nombre" type="text" placeholder="Gabriela"
-                value={datos.nombre} onChange={cambiar('nombre')} />
+              <input className={clase('nombre')} id="crear-nombre" type="text" placeholder="Gabriela" autoComplete="off"
+                value={datos.nombre} onChange={cambiar('nombre')} {...aria('nombre')} />
+              {error('nombre')}
             </div>
 
             <div className="detalle-grupo">
               <label htmlFor="crear-apellido">Apellido</label>
-              <input className="campo" id="crear-apellido" type="text" placeholder="Deaquiz"
-                value={datos.apellido} onChange={cambiar('apellido')} />
+              <input className={clase('apellido')} id="crear-apellido" type="text" placeholder="Deaquiz" autoComplete="off"
+                value={datos.apellido} onChange={cambiar('apellido')} {...aria('apellido')} />
+              {error('apellido')}
             </div>
 
             <div className="detalle-grupo detalle-grupo--full">
               <label htmlFor="crear-email">Correo electrónico</label>
-              <input className="campo" id="crear-email" type="email" placeholder="correo@ejemplo.com"
-                value={datos.email} onChange={cambiar('email')} />
+              <input className={clase('email')} id="crear-email" type="email" placeholder="correo@ejemplo.com" autoComplete="off"
+                value={datos.email} onChange={cambiar('email')} {...aria('email')} />
+              {error('email')}
             </div>
 
             <div className="detalle-grupo detalle-grupo--full">
-              <label htmlFor="crear-password">Contraseña</label>
-              <CampoClave id="crear-password" placeholder="Mínimo 8 caracteres"
-                value={datos.password} onChange={cambiar('password')} />
-              <small>Es temporal: la persona deberá cambiarla en su primer inicio de sesión.</small>
+              <label htmlFor="crear-password">Contraseña temporal</label>
+              <CampoClave id="crear-password" placeholder="Escribe una contraseña temporal" autoComplete="new-password"
+                value={datos.password} onChange={cambiar('password')}
+                invalido={!!errores.password} describedBy="crear-password-requisitos crear-password-nota" />
+              <RequisitosContrasena id="crear-password-requisitos" contrasena={datos.password} marcarFaltantes={intentado} />
+              {error('password')}
+              <small id="crear-password-nota">La persona deberá cambiarla en su primer inicio de sesión.</small>
             </div>
 
             <div className="detalle-grupo">
               <label htmlFor="crear-nivel">Nivel</label>
-              <select className="campo" id="crear-nivel" value={datos.rol === 'administrador' ? '' : datos.nivel} onChange={cambiar('nivel')} disabled={datos.rol === 'administrador'}>
+              <select className={clase('nivel')} id="crear-nivel" value={datos.rol === 'administrador' ? '' : datos.nivel} onChange={cambiar('nivel')} disabled={datos.rol === 'administrador'} {...aria('nivel')}>
                 <option value="" disabled hidden>Seleccionar...</option>
                 {niveles.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
               </select>
+              {error('nivel')}
             </div>
 
             <div className="detalle-grupo">
               <label htmlFor="crear-plan">Plan asociado</label>
-              <select className="campo" id="crear-plan" value={datos.rol === 'atleta' ? datos.plan : ''} onChange={cambiar('plan')} disabled={datos.rol !== 'atleta'}>
+              <select className={clase('plan')} id="crear-plan" value={datos.rol === 'atleta' ? datos.plan : ''} onChange={cambiar('plan')} disabled={datos.rol !== 'atleta'} {...aria('plan')}>
                 <option value="" disabled hidden>Seleccionar...</option>
                 {planes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
               </select>
+              {error('plan')}
             </div>
           </div>
 
@@ -126,8 +195,10 @@ export default function ModalCrearUsuario({ onCerrar, onCrear, creando }) {
             </label>
           )}
 
-          {mensaje && <div className="mensaje-error">{mensaje}</div>}
-        </div>
+          {mensaje && <div className="mensaje-error" role="alert">{mensaje}</div>}
+          {/* Enter dentro de cualquier campo crea el usuario */}
+          <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
+        </form>
 
         <div className="modal-pie">
           <button className="btn btn-blanco" onClick={onCerrar} disabled={creando}>Cancelar</button>

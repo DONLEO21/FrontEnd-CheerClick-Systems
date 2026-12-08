@@ -2,17 +2,13 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, UserRoundCheck } from 'lucide-react';
 import { almacenSesion } from '../../api/client';
 import useEstadoSesion from '../../hooks/useEstadoSesion';
-import { camposFaltantesPerfil, irACampoPerfil, progresoPerfil } from '../../utils/perfilFaltantes';
+import { campoPerfilVacio, camposFaltantesPerfil, irACampoPerfil, progresoPerfil } from '../../utils/perfilFaltantes';
 
-/**
- * Aviso de «Completa tu perfil» en la vista de Perfil: tarjeta suave con borde de acento, progreso y chips de lo que falta
- * (cada chip lleva al campo: scroll suave y foco). Se queda mientras falte algo y, al completarse el perfil, muestra un aviso de
- * éxito y se despide con una transición (solo opacity/transform). Estilos: .ui-perfil-banner* en global.css
- */
-export default function BannerCompletarPerfil() {
+// Banner «Completa tu perfil». vista: borrador del formulario, para que la barra avance al escribir.
+export default function BannerCompletarPerfil({ vista = null }) {
   const { perfilCompleto } = useEstadoSesion();
   const usuario = almacenSesion.usuario();
-  // «Vio el perfil incompleto en esta pantalla»: solo entonces se celebra al completarlo (un perfil que ya estaba completo no muestra nada)
+  // solo se celebra si el perfil estaba incompleto al entrar
   const [vioIncompleto, setVioIncompleto] = useState(!perfilCompleto);
   if (!perfilCompleto && !vioIncompleto) setVioIncompleto(true);
   const [saliendo, setSaliendo] = useState(false);
@@ -28,7 +24,10 @@ export default function BannerCompletarPerfil() {
   if (perfilCompleto && (!vioIncompleto || cerrado)) return null;
 
   const faltantes = camposFaltantesPerfil(usuario);
-  const { porcentaje } = progresoPerfil(usuario);
+  // lo ya escrito cuenta aunque no se haya guardado
+  const pendientes = vista ? faltantes.filter((f) => campoPerfilVacio(f.campo, vista)) : faltantes;
+  const porGuardar = faltantes.length - pendientes.length;
+  const { porcentaje } = progresoPerfil(usuario, pendientes.length);
   const exito = perfilCompleto;
 
   return (
@@ -40,14 +39,19 @@ export default function BannerCompletarPerfil() {
         {exito ? <CheckCircle2 size={22} /> : <UserRoundCheck size={22} />}
       </span>
       <div className="ui-perfil-banner__cuerpo">
-        {/* role=status: el lector de pantalla anuncia el cambio a «completo» sin interrumpir */}
+        {/* role=status: el lector de pantalla anuncia el cambio */}
         <div role="status" aria-live="polite">
           <h2 className="ui-perfil-banner__titulo">
             {exito ? '¡Perfil completo! Ya puedes usar todos los módulos' : 'Completa tu perfil para desbloquear todo el sistema'}
           </h2>
           {!exito && (
             <p className="ui-perfil-banner__sub">
-              {faltantes.length === 1 ? 'Falta 1 dato' : `Faltan ${faltantes.length || 'algunos'} datos`} para terminar. Es obligatorio para usar el club.
+              {pendientes.length > 0 || faltantes.length === 0
+                ? <>{pendientes.length === 1 ? 'Falta 1 dato' : `Faltan ${pendientes.length || 'algunos'} datos`} para terminar. Es obligatorio para usar el club.</>
+                : 'Ya llenaste todos los datos.'}
+              {porGuardar > 0 && (
+                <> <span className="ui-perfil-banner__pendiente-guardar">Guarda los cambios para que cuenten.</span></>
+              )}
             </p>
           )}
         </div>
@@ -57,9 +61,9 @@ export default function BannerCompletarPerfil() {
           </div>
           <span className="ui-perfil-progreso__texto">{exito ? 100 : porcentaje}% completado</span>
         </div>
-        {!exito && faltantes.length > 0 && (
+        {!exito && pendientes.length > 0 && (
           <ul className="ui-perfil-chips ui-perfil-chips--fila" aria-label="Datos que faltan">
-            {faltantes.map((f) => (
+            {pendientes.map((f) => (
               <li key={f.campo}>
                 <button type="button" className="ui-perfil-chip ui-perfil-chip--btn" onClick={() => irACampoPerfil(f.campo)}>
                   {f.etiqueta}

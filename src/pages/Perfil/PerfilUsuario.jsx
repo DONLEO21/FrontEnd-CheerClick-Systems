@@ -35,14 +35,15 @@ export default function PerfilUsuario({ rol = 'atleta' }) {
     datos, vista, bloqueos, editando, guardando, guardandoFoto,
     errorGuardar, cargandoPerfil, modal, setModal,
     cantidadContactos, cambiosUnaVez, errorFecha, errorNombre,
+    errores, hayErrores, setIntentado,
     cambiar, cambiarContacto, cambiarArchivoEps,
-    activarEdicion, cancelarEdicion, confirmarGuardar, guardarFoto,
+    activarEdicion, cancelarEdicion, confirmarGuardar, guardarFoto, cambiarPreferencia,
   } = usePerfil({ rol, mostrarAviso });
 
   return (
     <div className="perfil-pagina">
       <div className="perfil-main ui-contenido">
-          <BannerCompletarPerfil />
+          <BannerCompletarPerfil vista={cargandoPerfil ? null : vista} />
           <div className="perfil-contenedor">
 
             <section className="pagina-encabezado">
@@ -69,12 +70,19 @@ export default function PerfilUsuario({ rol = 'atleta' }) {
                   onCambiarFoto={() => setModal('foto')}
                   onEditar={activarEdicion}
                   onGuardar={() => {
+                    setIntentado(true);
                     if (errorNombre || errorFecha) return mostrarAviso(errorNombre || errorFecha, 'error');
-                    // Perfil obligatorio: con datos que faltan no se guarda; los mensajes ya están bajo cada campo y se lleva al primero
+                    // con datos obligatorios vacíos no se guarda
                     const sinLlenar = camposFaltantes.filter((f) => campoPerfilVacio(f.campo, vista));
                     if (sinLlenar.length > 0) {
                       mostrarAviso(`Completa los datos obligatorios: ${sinLlenar.map((f) => f.etiqueta).join(', ')}.`, 'error');
                       irACampoPerfil(sinLlenar[0].campo);
+                      return;
+                    }
+                    // el backend rechaza «Otro» sin texto o contactos incompletos
+                    if (hayErrores) {
+                      mostrarAviso('Revisa los campos marcados antes de guardar.', 'error');
+                      requestAnimationFrame(() => document.querySelector('.perfil-pagina [aria-invalid="true"]')?.focus());
                       return;
                     }
                     setModal('confirmar');
@@ -87,7 +95,7 @@ export default function PerfilUsuario({ rol = 'atleta' }) {
                   <TarjetaSeguridad
                     onCambiarContrasena={() => navigate('/acceso?view=recuperar')}
                   />
-                  <TarjetaPreferencias />
+                  <TarjetaPreferencias preferencias={datos.preferencias} onCambiar={cambiarPreferencia} />
                 </div>
 
                 {/* Información personal */}
@@ -101,6 +109,7 @@ export default function PerfilUsuario({ rol = 'atleta' }) {
                   errorFecha={errorFecha}
                   errorNombre={errorNombre}
                   faltantes={camposFaltantes.map((f) => f.campo)}
+                  errores={errores}
                 />
 
                 {/* Contactos de emergencia: 2 para atleta, 1 para entrenador/admin */}
@@ -110,6 +119,7 @@ export default function PerfilUsuario({ rol = 'atleta' }) {
                   onCambio={cambiarContacto}
                   cantidad={cantidadContactos}
                   falta={camposFaltantes.some((f) => f.campo === 'contactoEmergencia')}
+                  errores={errores.contactos}
                 />
               </div>
             )}

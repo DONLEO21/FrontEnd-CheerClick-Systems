@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { iniciarSesion as iniciarSesionApi, rolActivoDe, RUTA_INICIO, RUTA_CAMBIAR_CLAVE } from '../../services/sesion'
 import CampoClave from './CampoClave'
 import logoClub from '../../assets/icons/Logo-Club.png'
@@ -25,11 +25,14 @@ const IconoError = () => (
 
 function Login({ irA }) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [cargando, setCargando] = useState(false)
   // alerta en línea: { tipo: 'advertencia' | 'error', titulo, texto } | null
-  const [alerta, setAlerta] = useState(null)
+  const [alerta, setAlerta] = useState(() => searchParams.get('motivo') === 'inactividad'
+    ? { tipo: 'advertencia', titulo: 'Sesión cerrada:', texto: 'Pasaron 15 minutos sin actividad. Inicia sesión de nuevo.' }
+    : null)
 
   const iniciarSesion = async (e) => {
     e.preventDefault()

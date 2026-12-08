@@ -3,6 +3,7 @@ import { SquarePen } from 'lucide-react'
 import AvisoToast from '../../../components/Compartidos/AvisoToast'
 import useUsuario from '../../../hooks/useUsuario'
 import useAviso from '../../../hooks/useAviso'
+import useEstadoSesion from '../../../hooks/useEstadoSesion'
 
 import { RUTA_PERFIL, RUTA_ENTRENAMIENTOS } from './dashboardEntrenadorData.js'
 import useDashboardEntrenador from './useDashboardEntrenador.js'
@@ -27,6 +28,7 @@ export default function DashboardEntrenador({
   const nombreCompleto = usuario.nombre || (usuario.cargando ? '' : nombreEntrenador)
   const primerNombre = nombreCompleto.split(' ')[0]
   const { aviso, mostrarAviso } = useAviso()
+  const { perfilCompleto } = useEstadoSesion()
 
   const {
     base, cargando, error, recargar, hoy, nombreNivel, tieneNivel,
@@ -42,7 +44,12 @@ export default function DashboardEntrenador({
             </button>
           </SaludoDashboard>
 
-          {error && <EstadoError mensaje={error} onReintentar={recargar} />}
+          {/* con el perfil incompleto el modal ya lo explica */}
+          {error && perfilCompleto && (
+            <div className="de-col-20">
+              <EstadoError mensaje={error} onReintentar={recargar} />
+            </div>
+          )}
 
           <TarjetaResumen
             cargando={cargando}

@@ -16,18 +16,23 @@ const ICONO_OJO_TACHADO = (
   </svg>
 )
 
-function CampoClave({ id, placeholder, value, onChange }) {
+// autoComplete: "new-password" en contraseñas nuevas (evita que el navegador rellene la contraseña guardada de quien está usando el equipo)
+// invalido / describedBy: marcan el campo con error para lectores de pantalla y estilos
+function CampoClave({ id, placeholder, value, onChange, autoComplete, invalido = false, describedBy }) {
   const [verClave, setVerClave] = useState(false)
 
   return (
     <div className="clave-contenedor">
       <input
-        className="campo"
+        className={`campo${invalido ? ' campo--error' : ''}`}
         type={verClave ? 'text' : 'password'}
         id={id}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
+        autoComplete={autoComplete}
+        aria-invalid={invalido || undefined}
+        aria-describedby={describedBy}
       />
       <button
         className="boton-ojo"

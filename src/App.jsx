@@ -10,6 +10,7 @@ import menuEntrenador from './data/menuEntrenador';
 
 // Protección de rutas y páginas públicas
 import Rutaprotegida from './components/Rutaprotegida.jsx';
+import ControlInactividad from './components/ControlInactividad.jsx';
 import Landing from './components/landing/Landing.jsx';
 import AuthPage from './components/auth/AuthPage.jsx';
 import CambiarClave from './components/auth/CambiarClave.jsx';
@@ -55,6 +56,7 @@ export default function App() {
     <SesionProvider>
       <BrowserRouter>
         <RedirigirMinusculas />
+        <ControlInactividad />
         <Routes>
           {/* Públicas */}
           <Route path="/" element={<Landing />} />

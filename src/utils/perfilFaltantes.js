@@ -1,6 +1,4 @@
-// Perfil obligatorio: UN solo archivo con las etiquetas, el total requerido por rol y dónde está cada campo en el formulario.
-// La lista de lo que falta la calcula el BACKEND (`camposFaltantes`, helpers/perfilCompleto.helpers.js) y llega en el login y en
-// «renovar-token»; aquí solo se normaliza para mostrarla.
+// Perfil obligatorio. Lo que falta lo calcula el backend (camposFaltantes) y llega en el login.
 
 export const ETIQUETA_CAMPO_PERFIL = {
   nombre: 'Nombre',
@@ -11,31 +9,32 @@ export const ETIQUETA_CAMPO_PERFIL = {
   telefono: 'Teléfono',
   eps: 'EPS',
   certificadoEps: 'Certificado de EPS',
-  contactoEmergencia: 'Contacto de emergencia',
+  contactoEmergencia: 'Contactos de emergencia',
 };
 
-// Cuántos datos exige el backend por rol (supuesto del frontend; pendiente por backend: devolver `camposRequeridos`)
+// datos que exige el backend: los 9 al atleta y a toda cuenta nueva; a las demás, los 6 básicos
 const TOTAL_BASE = 6 // nombre, apellido, documento, fecha de nacimiento, género y teléfono
-const TOTAL_ATLETA = TOTAL_BASE + 3 // + EPS, certificado de EPS y contacto de emergencia
-export const totalCamposPerfil = (rol) => (rol === 'atleta' ? TOTAL_ATLETA : TOTAL_BASE)
+const TOTAL_COMPLETO = TOTAL_BASE + 3 // + EPS, certificado de EPS y contacto de emergencia
+const pideTodo = (usuario) => usuario?.rol === 'atleta' || usuario?.debeCompletarPerfil === true
+export const totalCamposPerfil = (usuario) => (pideTodo(usuario) ? TOTAL_COMPLETO : TOTAL_BASE)
 
-/** Pasos de la bienvenida según el rol (lenguaje de la persona, no nombres de campos). */
-export const pasosDePerfil = (rol) => (rol === 'atleta'
-  ? ['Tus datos personales', 'Tu certificado de EPS', 'Tu contacto de emergencia']
+/** Pasos de la bienvenida según lo que se le pide al usuario. */
+export const pasosDePerfil = (usuario) => (pideTodo(usuario)
+  ? ['Tus datos personales', 'Tu certificado de EPS', usuario.rol === 'atleta' ? 'Tus contactos de emergencia' : 'Un contacto de emergencia']
   : ['Tus datos personales', 'Tu documento y fecha de nacimiento', 'Un contacto de emergencia'])
 
 /** [{ campo, etiqueta }] de lo que falta, desde el usuario guardado en la sesión. */
 export function camposFaltantesPerfil(usuario) {
   const lista = Array.isArray(usuario?.camposFaltantes) ? usuario.camposFaltantes : []
   return lista
-    .map((f) => ({ campo: f.campo, etiqueta: f.etiqueta || ETIQUETA_CAMPO_PERFIL[f.campo] || f.campo }))
+    .map((f) => ({ campo: f.campo, etiqueta: ETIQUETA_CAMPO_PERFIL[f.campo] || f.etiqueta || f.campo }))
     .filter((f) => f.campo)
 }
 
-/** { total, completos, porcentaje } (0–100) a partir de lo que falta. */
-export function progresoPerfil(usuario) {
-  const total = totalCamposPerfil(usuario?.rol)
-  const faltan = Math.min(camposFaltantesPerfil(usuario).length, total)
+/** { total, completos, porcentaje }. faltan: datos vacíos (por defecto, los del backend). */
+export function progresoPerfil(usuario, faltan = camposFaltantesPerfil(usuario).length) {
+  const total = totalCamposPerfil(usuario)
+  faltan = Math.min(faltan, total)
   const completos = usuario?.perfilCompleto === false ? total - faltan : total
   return { total, completos, porcentaje: Math.round((completos / total) * 100) }
 }
@@ -45,7 +44,7 @@ export function resumirFaltantes(faltantes, max = 5) {
   return { visibles: faltantes.slice(0, max), extra: Math.max(0, faltantes.length - max) }
 }
 
-/** Elemento del formulario de Perfil de cada campo (para el scroll y el foco desde los chips del banner). */
+/** Elemento del formulario de cada campo (para el scroll desde los chips). */
 export function elementoDeCampoPerfil(campo) {
   const porId = {
     nombre: 'perfil-nombre', apellido: 'perfil-apellido', numDocumento: 'numero-doc', fechaNacimiento: 'fecha-nacimiento',
@@ -65,7 +64,7 @@ export function irACampoPerfil(campo) {
   return true
 }
 
-/** ¿Este dato sigue vacío en el formulario (`vista` = borrador de Perfil)? Para marcar los campos y bloquear el guardado. */
+/** ¿El dato sigue vacío en el formulario? */
 export function campoPerfilVacio(campo, vista) {
   switch (campo) {
     case 'nombre': return !vista.nombre?.trim()
@@ -76,7 +75,8 @@ export function campoPerfilVacio(campo, vista) {
     case 'telefono': return !vista.telefono?.trim()
     case 'eps': return !vista.eps
     case 'certificadoEps': return !vista.certificadoEpsNombre && !vista.certificadoEpsPath && !vista.certificadoEpsArchivo
-    case 'contactoEmergencia': return !vista.contactos?.[0]?.nombre?.trim() || !vista.contactos?.[0]?.telefono?.trim()
+    // el backend guarda los contactos solo si están todos completos (2 el atleta, 1 el resto)
+    case 'contactoEmergencia': return !vista.contactos?.length || vista.contactos.some((c) => !c.nombre?.trim() || !c.apellido?.trim() || !c.telefono?.trim())
     default: return false
   }
 }

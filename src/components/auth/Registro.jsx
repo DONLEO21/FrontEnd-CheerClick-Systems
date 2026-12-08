@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { registrar } from '../../services/sesion'
 import { listarNivelesPublicos, listarPlanesPublicos } from '../../services/catalogos'
 import CampoClave from './CampoClave'
+import { validarContrasena, PISTA_CONTRASENA } from '../../utils/contrasena'
 
 function Registro({ irA, setNombreRegistrado }) {
   const [nombre, setNombre] = useState('')
@@ -36,7 +37,8 @@ function Registro({ irA, setNombreRegistrado }) {
     if (!apellidoLimpio) return setMensaje('Ingresa tu apellido.')
     if (!nivel) return setMensaje('Selecciona tu nivel.')
     if (!plan) return setMensaje('Selecciona tu plan asociado.')
-    if (password.length < 8) return setMensaje('La contraseña debe tener mínimo 8 caracteres.')
+    const errorContrasena = validarContrasena(password)
+    if (errorContrasena) return setMensaje(errorContrasena)
 
     setCargando(true)
 
@@ -94,7 +96,7 @@ function Registro({ irA, setNombreRegistrado }) {
         <label className="etiqueta" htmlFor="registro-clave">Contraseña</label>
         <CampoClave
           id="registro-clave"
-          placeholder="Mínimo 8 caracteres"
+          placeholder={PISTA_CONTRASENA}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />

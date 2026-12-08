@@ -24,7 +24,7 @@ export default function TarjetaEncabezado({
         </div>
 
         <div className="perfil-encabezado-info">
-          {/* "Nombre Apellido" completo, con salto de línea si es largo (nunca se trunca) */}
+          {/* nombre completo, sin truncar */}
           <h2 className="perfil-nombre">{[nombre, apellido].filter(Boolean).join(' ') || '—'}</h2>
           <div className="perfil-insignias">
             <span className="insignia-rol">{ETIQUETA_ROL[rol]}</span>

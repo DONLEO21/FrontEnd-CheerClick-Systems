@@ -1375,3 +1375,24 @@ html { scroll-padding-top: calc(var(--alto-encabezado) + 16px); }
     letter-spacing: .02em;
     user-select: none;
 }
+
+/* Requisitos de la contraseña en vivo (components/auth/RequisitosContrasena.jsx): gris pendiente, verde cumplido, rojo si falta al guardar */
+.ui-requisitos-clave {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    line-height: 1.3;
+}
+.ui-requisitos-clave__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--texto-muted);
+    transition: color .15s ease;
+}
+.ui-requisitos-clave__item--ok { color: var(--verde); }
+.ui-requisitos-clave__item--falta { color: var(--rojo); }

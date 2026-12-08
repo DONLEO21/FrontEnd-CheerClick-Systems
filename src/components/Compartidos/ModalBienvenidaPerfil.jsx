@@ -50,7 +50,7 @@ export default function ModalBienvenidaPerfil({ rutaPerfil, onIrAlPerfil }) {
         Antes de empezar, completa tu perfil. Así tu entrenador y el club tendrán tus datos al día.
       </p>
       <ul className="ui-perfil-pasos">
-        {pasosDePerfil(usuario?.rol).map((paso) => (
+        {pasosDePerfil(usuario).map((paso) => (
           <li key={paso}><span className="ui-perfil-pasos__check" aria-hidden="true"><Check size={13} strokeWidth={3} /></span>{paso}</li>
         ))}
       </ul>

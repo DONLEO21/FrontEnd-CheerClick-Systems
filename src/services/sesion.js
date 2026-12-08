@@ -24,6 +24,7 @@ export const normalizarUsuario = (u) => ({
   // Guardias: contraseña temporal pendiente y perfil incompleto (con los campos que faltan)
   debeCambiarClave: u.debeCambiarClave === true,
   perfilCompleto: u.perfilCompleto !== false,
+  debeCompletarPerfil: u.debeCompletarPerfil === true, // cuenta nueva: se le piden todos los datos, sea cual sea el rol
   camposFaltantes: u.camposFaltantes ?? [],
 })
 
@@ -43,6 +44,7 @@ export const haySesion = () => !!almacenSesion.token() && !!almacenSesion.usuari
 export async function iniciarSesion(email, contrasena) {
   const { token, data } = await authApi.login({ email: email.trim(), contrasena })
   const usuario = normalizarUsuario(data)
+  almacenSesion.marcarActividad()
   almacenSesion.guardar(token, usuario)
   fijarRolActivo(usuario.rol)   // cada inicio de sesión arranca con el rol principal
   limpiarCacheUsuario()
@@ -58,8 +60,9 @@ export async function renovarSesion() {
 }
 
 // Cambio de contraseña autenticado (obligatorio con contraseña temporal). El backend entrega un token nuevo y invalida los anteriores.
+// Nombres del API: { contrasenaActual, contrasena, confirmarContrasena }; los errores por campo llegan con esas mismas llaves.
 export async function cambiarClave({ actual, nueva, confirmar }) {
-  const { token, data } = await authApi.cambiarContrasena({ actual, nueva, confirmar })
+  const { token, data } = await authApi.cambiarContrasena({ contrasenaActual: actual, contrasena: nueva, confirmarContrasena: confirmar })
   const usuario = normalizarUsuario(data)
   almacenSesion.guardar(token, usuario)
   return usuario

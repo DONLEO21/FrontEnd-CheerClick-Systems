@@ -38,10 +38,10 @@ function SeccionPerfil({ perfil, detalle }) {
       <div className="detalle-grid">
         <Campo etiqueta="Tipo de documento">{val(NOMBRE_TIPO_DOC[perfil.tipo_documento])}</Campo>
         <Campo etiqueta="Número de documento">{val(perfil.numero_documento)}</Campo>
-        <Campo etiqueta="Género">{val(NOMBRE_GENERO[perfil.genero])}</Campo>
+        <Campo etiqueta="Género">{val(perfil.genero === 'otro' && perfil.genero_otro ? perfil.genero_otro : NOMBRE_GENERO[perfil.genero])}</Campo>
         <Campo etiqueta="Fecha de nacimiento">{fechaVal(perfil.fecha_nacimiento)}</Campo>
         <Campo etiqueta="Teléfono">{val(perfil.telefono)}</Campo>
-        <Campo etiqueta="EPS">{val(NOMBRE_EPS[perfil.eps] ?? perfil.eps)}</Campo>
+        <Campo etiqueta="EPS">{val(perfil.eps === 'otra' && perfil.eps_otra ? perfil.eps_otra : (NOMBRE_EPS[perfil.eps] ?? perfil.eps))}</Campo>
         <FilaCertificado
           usuarioId={detalle.id}
           codigo={detalle.codigo}
@@ -137,7 +137,7 @@ function FormularioEdicion({ borrador, cambiar, cambiarContacto, errores, rol, f
   )
 }
 
-// Si el nivel o plan actual ya está inactivo no aparece en el catálogo: se agrega para que el selector muestre el valor real
+// si el nivel o plan está inactivo se agrega igual para que el select lo muestre
 const conActual = (lista, id, nombre) => (id && !lista.some(([v]) => v === id) ? [[id, nombre ?? 'Actual (inactivo)'], ...lista] : lista)
 
 /* ───────── modal ───────── */
@@ -153,7 +153,7 @@ export default function ModalDetalle({
   const [sinCambios, setSinCambios] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [descartar, setDescartar] = useState(null)   // 'cerrar' | 'volver' | null
-  const [cambio, setCambio] = useState(null)         // { tipo: 'nivel'|'plan'|'entrenador', ... } pendiente de confirmar
+  const [cambio, setCambio] = useState(null)         // cambio de nivel/plan/rol por confirmar
   const [aplicando, setAplicando] = useState(false)
   const [errorCambio, setErrorCambio] = useState('')
   const cuerpoRef = useRef(null)
@@ -170,7 +170,7 @@ export default function ModalDetalle({
   const alRef = useRef(pedirCierre)
   useEffect(() => { alRef.current = pedirCierre })
 
-  // Escape: cierra (con confirmación si hay cambios). Los diálogos de confirmación manejan su propio Escape.
+  // Escape cierra; pide confirmación si hay cambios
   useEffect(() => {
     const onKey = (ev) => {
       if (ev.key !== 'Escape' || document.querySelector('dialog[open]')) return
@@ -219,7 +219,7 @@ export default function ModalDetalle({
     setErrores((x) => (x[`contactos.${i}.${campo}`] ? { ...x, [`contactos.${i}.${campo}`]: undefined } : x))
   }
 
-  // Resumen arriba («Hay N campos por corregir») y scroll al primer campo con error, aunque el formulario esté desplazado
+  // resumen de errores y scroll al primero
   const mostrarErrores = (mapa, mensajeBackend) => {
     const n = Object.values(mapa).filter(Boolean).length
     setErrores(mapa)
@@ -234,7 +234,7 @@ export default function ModalDetalle({
   const guardar = async () => {
     setErrorGeneral('')
     setSinCambios(false)
-    // El botón nunca queda deshabilitado en silencio: sin cambios se avisa
+    // sin cambios se avisa en vez de no hacer nada
     if (!sucio) { setSinCambios(true); cuerpoRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); return }
     const e = validarBorrador(borrador, detalle.rol, inicial)
     if (Object.keys(e).length > 0) return mostrarErrores(e)
@@ -243,7 +243,7 @@ export default function ModalDetalle({
       await onGuardar(cuerpoDeCambios(inicial, borrador))
       salirEdicion()
     } catch (err) {
-      // El backend manda su propio motivo (correo repetido, documento repetido, edad…): se muestra aquí mismo, en el modal
+      // el motivo del backend se muestra en el modal
       const mapa = erroresDeApi(err)
       mostrarErrores(mapa, err?.message)
       if (Object.keys(mapa).length > 0 && err?.message && err.status === 409) setErrorGeneral(err.message)
@@ -252,7 +252,7 @@ export default function ModalDetalle({
     }
   }
 
-  /* ── nivel / plan / rol adicional: se confirman y se aplican en el momento (no dependen del botón «Guardar cambios») ── */
+  /* ── nivel / plan / rol: se aplican al confirmar, sin «Guardar cambios» ── */
   const nombreDe = (lista, id) => lista.find(([v]) => v === id)?.[1] ?? '—'
   const pedirCambio = (tipo, nuevoId) => {
     setErrorCambio('')
@@ -301,8 +301,7 @@ export default function ModalDetalle({
   }
 
   return createPortal(
-    // .adm-cuentas: los estilos de este módulo están acotados a esa clase; el portal saca el modal del contenedor animado
-    // de la página (un ancestro con transform lo descentraba y lo cortaba) y lo deja centrado sobre toda la ventana.
+    // portal: un ancestro con transform descentraba el modal
     <div className="adm-cuentas">
       <div className="modal-overlay modal-overlay--scroll" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) pedirCierre() }}>
         <div className={`modal-dialogo modal--detalles ${editando ? 'modal--editando' : ''}`} role="dialog" aria-modal="true" aria-labelledby="detalle-titulo">
@@ -334,8 +333,7 @@ export default function ModalDetalle({
                   <div className="detalle-grupo">
                     <label htmlFor="detalle-rol">Rol</label>
                     <div className="detalle-rol">
-                      {/* Pendiente: select (selección local, se guarda al aprobar).
-                          Aprobada/rechazada: solo insignia; el cambio de rol se hace en Gestión de cuentas. */}
+                      {/* pendiente: se elige el rol; aprobada/rechazada: solo insignia */}
                       {detalle.estado === 'pendiente' ? (
                         <select
                           id="detalle-rol"

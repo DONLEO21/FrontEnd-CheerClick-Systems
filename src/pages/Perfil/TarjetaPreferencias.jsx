@@ -1,10 +1,6 @@
-import { useState } from 'react';
 import { Bell } from 'lucide-react';
 
-export default function TarjetaPreferencias() {
-  const [notificaciones, setNotificaciones] = useState(true);
-  const [correos, setCorreos] = useState(true);
-
+export default function TarjetaPreferencias({ preferencias, onCambiar }) {
   return (
     <div className="tarjeta-p tarjeta-p--lateral">
       <div className="seccion-titulo">
@@ -21,8 +17,8 @@ export default function TarjetaPreferencias() {
         </div>
         <label className="toggle">
           <input
-            type="checkbox" checked={notificaciones}
-            onChange={(e) => setNotificaciones(e.target.checked)}
+            type="checkbox" checked={preferencias.notificaciones}
+            onChange={(e) => onCambiar('notificaciones', e.target.checked)}
           />
           <span className="toggle__pista" />
         </label>
@@ -35,8 +31,8 @@ export default function TarjetaPreferencias() {
         </div>
         <label className="toggle">
           <input
-            type="checkbox" checked={correos}
-            onChange={(e) => setCorreos(e.target.checked)}
+            type="checkbox" checked={preferencias.correos}
+            onChange={(e) => onCambiar('correos', e.target.checked)}
           />
           <span className="toggle__pista" />
         </label>
