@@ -13,6 +13,7 @@ import {
   resumenAsistencia,
   resumenHabilidades,
   faltasPorJustificar,
+  proximasSesiones,
 } from "../../../services/rendimientoCalculos";
 import "./Rendimiento.css";
 import "./Asistencia.css";
@@ -56,6 +57,13 @@ function Rendimiento() {
   }, [historial, hoyISO]);
 
   const faltas = useMemo(() => faltasPorJustificar(historial), [historial]);
+
+  const proximas = useMemo(
+    () => (datos && !datos.errores.asistencia && !datos.errores.justificaciones
+      ? proximasSesiones(datos.nivel.horarios, historial, datos.justificaciones, hoyISO)
+      : []),
+    [datos, historial, hoyISO]
+  );
 
   const enviar = async ({ fecha, motivo, archivo }) => {
     const fila = historial.find((f) => f.fecha === fecha);
@@ -147,6 +155,7 @@ function Rendimiento() {
           <TabAsistencia
             historial={historial}
             justificaciones={datos.justificaciones}
+            proximas={proximas}
             errores={datos.errores}
             onReintentar={recargar}
             onVerArchivo={(j) =>
@@ -166,6 +175,8 @@ function Rendimiento() {
           key={fechaJustificando}
           fechaISO={fechaJustificando}
           fechas={faltas.map((f) => f.fecha)}
+          proximas={proximas}
+          hoyISO={hoyISO}
           nivel={datos.nivel}
           onCerrar={() => setFechaJustificando(null)}
           onEnviar={enviar}

@@ -21,6 +21,11 @@ export default function FilaAtleta({
             {etiquetaEstado(estado)}
           </span>
         )}
+        {atleta.aviso && (
+          <small className="asist-aviso" title={atleta.aviso.motivo}>
+            Avisó que no asistiría · {atleta.aviso.estado}
+          </small>
+        )}
       </td>
       <td className="acciones-cell d-flex align-items-center gap-2">
         <button
@@ -63,7 +68,7 @@ export default function FilaAtleta({
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />
               </svg>
-              Inpuntual
+              Impuntual
             </button>
             <button type="button" className="dropdown-item d-flex align-items-center gap-2" onClick={() => onSeleccionEstado("justificado")}>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -83,7 +88,7 @@ function etiquetaEstado(estado) {
   switch (estado) {
     case "presente": return "Presente";
     case "falta": return "Falta";
-    case "inpuntual": return "Inpuntual";
+    case "inpuntual": return "Impuntual";
     case "justificado": return "Justificado";
     default: return "";
   }

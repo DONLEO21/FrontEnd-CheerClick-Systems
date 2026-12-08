@@ -12,7 +12,7 @@ import {
   resumenAsistencia,
 } from "../../../services/rendimientoCalculos";
 
-function TabAsistencia({ historial, justificaciones, errores = {}, onReintentar, onVerArchivo, nivel, hoyISO, onJustificar }) {
+function TabAsistencia({ historial, justificaciones, proximas, errores = {}, onReintentar, onVerArchivo, nivel, hoyISO, onJustificar }) {
   // El calendario, las tarjetas y la tabla siguen el mes elegido (por defecto, el mes actual).
   const [{ anio, mesIndex }, setMes] = useState(() => {
     const [a, m] = hoyISO.split("-").map(Number);
@@ -22,8 +22,8 @@ function TabAsistencia({ historial, justificaciones, errores = {}, onReintentar,
   const filas = useMemo(() => filasDelMes(historial, anio, mesIndex), [historial, anio, mesIndex]);
   const resumen = useMemo(() => resumenAsistencia(filas), [filas]);
   const celdas = useMemo(
-    () => construirCalendario(anio, mesIndex, { historial, horarios: nivel.horarios, hoyISO }),
-    [anio, mesIndex, historial, nivel.horarios, hoyISO]
+    () => construirCalendario(anio, mesIndex, { historial, horarios: nivel.horarios, hoyISO, proximas, justificaciones }),
+    [anio, mesIndex, historial, nivel.horarios, hoyISO, proximas, justificaciones]
   );
   const faltas = useMemo(() => faltasPorJustificar(historial), [historial]);
 
@@ -72,7 +72,7 @@ function TabAsistencia({ historial, justificaciones, errores = {}, onReintentar,
           }
           barra={{ porcentaje: resumen.porcentajeFaltas, color: "rojo" }}
         />
-        <TarjetaResumen titulo="Inpuntuales" icono="bi-clock" colorIcono="amarillo" valor={resumen.inpuntuales} nota="En este período" />
+        <TarjetaResumen titulo="Impuntuales" icono="bi-clock" colorIcono="amarillo" valor={resumen.inpuntuales} nota="En este período" />
       </section>
 
       <div className="rend-asist-layout">
@@ -86,6 +86,7 @@ function TabAsistencia({ historial, justificaciones, errores = {}, onReintentar,
         />
         <PanelJustificaciones
           faltas={faltas}
+          proximas={proximas}
           justificaciones={justificaciones}
           error={errores.justificaciones}
           onReintentar={onReintentar}

@@ -19,7 +19,7 @@ export default function JustificacionesPanel({ niveles = [], onCambio }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("pendiente");
-  const [nivelSel, setNivelSel] = useState(niveles[0] ? String(niveles[0].id) : "");
+  const [nivelSel, setNivelSel] = useState("todos");
   const [accionActiva, setAccionActiva] = useState(null); // { justificacion, tipo: 'aprobar' | 'rechazar' }
   const [observacion, setObservacion] = useState("");
   const [errorAccion, setErrorAccion] = useState("");
@@ -28,8 +28,8 @@ export default function JustificacionesPanel({ niveles = [], onCambio }) {
 
   const nivelIds = useMemo(() => niveles.map((n) => String(n.id)), [niveles]);
   const claveNiveles = nivelIds.join(",");
-  // Si el nivel elegido ya no existe (o aún no había ninguno), se toma el primero
-  const nivelActivo = nivelIds.includes(nivelSel) ? nivelSel : nivelIds[0] ?? "";
+  // Si el nivel elegido ya no existe se muestran todos
+  const nivelActivo = nivelIds.includes(nivelSel) ? nivelSel : "todos";
 
   const cargarDatos = useCallback(() => {
     setCargando(true);
@@ -55,7 +55,7 @@ export default function JustificacionesPanel({ niveles = [], onCambio }) {
   const nivelPorId = useMemo(() => new Map(niveles.map((n) => [String(n.id), n])), [niveles]);
 
   const delNivel = useMemo(
-    () => justificaciones.filter((j) => String(j.nivelId) === nivelActivo),
+    () => justificaciones.filter((j) => nivelActivo === "todos" || String(j.nivelId) === nivelActivo),
     [justificaciones, nivelActivo]
   );
   const conteos = useMemo(() => contarPorEstado(delNivel), [delNivel]);
@@ -137,6 +137,17 @@ export default function JustificacionesPanel({ niveles = [], onCambio }) {
         {!error && niveles.length > 0 && (
           <div className="asist-header__tabs-bloque">
             <div className="ui-tabs" role="tablist">
+              {niveles.length > 1 && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={nivelActivo === "todos"}
+                  className={`ui-tab${nivelActivo === "todos" ? " ui-tab--activa" : ""}`}
+                  onClick={() => setNivelSel("todos")}
+                >
+                  Todos
+                </button>
+              )}
               {niveles.map((n) => {
                 const pendientes = pendientesPorNivel.get(String(n.id)) ?? 0;
                 return (
@@ -144,8 +155,8 @@ export default function JustificacionesPanel({ niveles = [], onCambio }) {
                     key={n.id}
                     type="button"
                     role="tab"
-                    aria-selected={nivelActivo === String(n.id)}
-                    className={`ui-tab${nivelActivo === String(n.id) ? " ui-tab--activa" : ""}`}
+                    aria-selected={nivelActivo === String(n.id) || niveles.length === 1}
+                    className={`ui-tab${nivelActivo === String(n.id) || niveles.length === 1 ? " ui-tab--activa" : ""}`}
                     onClick={() => setNivelSel(String(n.id))}
                   >
                     {n.categoria} {!cargando && pendientes > 0 && <span className="ui-tab__conteo">{pendientes}</span>}

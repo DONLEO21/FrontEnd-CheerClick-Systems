@@ -173,6 +173,25 @@
     font-weight: 500;
 }
 
+:where(.adm-asistencia) .asist-fecha input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+}
+
+:where(.adm-asistencia) .asist-fecha:focus-within {
+    border-color: #335eb6;
+}
+
+:where(.adm-asistencia) .asist-aviso {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
 :where(.adm-asistencia) .btn-consultar {
     display: flex;
     align-items: center;

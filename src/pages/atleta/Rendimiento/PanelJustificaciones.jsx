@@ -39,7 +39,7 @@ function ItemEnviada({ j, entrenador, historica, onVerArchivo }) {
       <div className="rend-just__top">
         <FechaCaja fechaISO={j.fecha} variante={rechazada ? "rojo" : "azul"} />
         <div className="rend-just__info">
-          <span className="rend-just__titulo">Justificación</span>
+          <span className="rend-just__titulo">{j.anticipada ? "Aviso antes de la sesión" : "Justificación"}</span>
           <LineaHora texto={[horas, entrenador].filter(Boolean).join(" · ")} />
           <span className="rend-just__motivo">{j.motivo}</span>
         </div>
@@ -70,8 +70,9 @@ function ItemEnviada({ j, entrenador, historica, onVerArchivo }) {
   );
 }
 
-function PanelJustificaciones({ faltas, justificaciones, error, onReintentar, onVerArchivo, nivel, hoyISO, onJustificar }) {
+function PanelJustificaciones({ faltas, proximas, justificaciones, error, onReintentar, onVerArchivo, nivel, hoyISO, onJustificar }) {
   const { recientes, anteriores } = agruparJustificaciones(justificaciones, hoyISO);
+  const primeraFecha = faltas[0]?.fecha ?? proximas[0];
   const hayContenido = faltas.length + recientes.length + anteriores.length > 0;
 
   return (
@@ -93,9 +94,9 @@ function PanelJustificaciones({ faltas, justificaciones, error, onReintentar, on
       <button
         type="button"
         className="rend-btn-justificar rend-just__nueva"
-        disabled={faltas.length === 0}
-        title={faltas.length === 0 ? "No tienes faltas por justificar" : "Justificar una falta"}
-        onClick={() => onJustificar(faltas[0].fecha)}
+        disabled={!primeraFecha}
+        title={primeraFecha ? "Justificar una falta o una próxima sesión" : "No tienes sesiones por justificar"}
+        onClick={() => onJustificar(primeraFecha)}
       >
         <i className="bi bi-plus-lg" aria-hidden="true"></i> Nueva justificación
       </button>

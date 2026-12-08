@@ -8,6 +8,7 @@ export const aJustificacion = (j) => ({
   asistenciaId: idDe(j.asistencia),
   atletaId: idDe(j.atleta ?? j.asistencia?.usuario),
   nivelId: idDe(j.nivel ?? j.asistencia?.nivel),
+  anticipada: !!j.anticipada,
   fecha: j.fechaAusencia ?? j.asistencia?.fecha ?? '',
   horaInicio: j.horaInicio ?? '',
   horaFin: j.horaFin ?? '',

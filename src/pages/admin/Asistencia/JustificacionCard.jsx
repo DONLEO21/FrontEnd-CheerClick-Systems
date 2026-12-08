@@ -36,6 +36,7 @@ export default function JustificacionCard({ justificacion, nivel, onAprobar, onR
           </svg>
           {fechaCorta}
         </span>
+        {justificacion.anticipada && <span className="just-meta-item">Aviso antes de la sesión</span>}
         {(justificacion.horaInicio || justificacion.horaFin) && (
           <span className="just-meta-item">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
