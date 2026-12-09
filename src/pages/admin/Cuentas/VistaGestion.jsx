@@ -89,7 +89,7 @@ export default function VistaGestion({
                   <td className="correo-celda">{codigos[u.id]}</td>
                   <td>
                     <div className="nombre-con-avatar">
-                      <Avatar nombre={u.nombre} codigo={codigos[u.id] ?? u.id} className="avatar-inicial" />
+                      <Avatar nombre={u.nombre} id={u.id} codigo={codigos[u.id] ?? u.id} className="avatar-inicial" />
                       <span className="nombre-celda">{u.nombre}</span>
                     </div>
                   </td>

@@ -4,6 +4,7 @@ import { apiClient, MULTIPART, aFormData } from "./client";
 export const perfilApi = {
   crear: (data) => apiClient.post("/perfilusuario", data),
   me: () => apiClient.get("/perfilusuario/me"),
+  fotos: () => apiClient.get("/perfilusuario/me/fotos"),
   actualizarMe: (data) => apiClient.patch("/perfilusuario/me", data),
   subirFoto: (campos) => apiClient.put("/perfilusuario/me/foto", aFormData(campos), MULTIPART),
   subirCertificadoEps: (campos) => apiClient.put("/perfilusuario/me/certificado-eps", aFormData(campos), MULTIPART),

@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { almacenSesion } from '../api/client'
 import { getImageUrl } from '../api/client'
 import { cargarMiPerfil } from '../services/perfil'
+import { limpiarFotos } from './useFotoUsuario'
 
 // Caché en memoria: evita repetir consultas al navegar entre pantallas
 let cache = null
 
-export const limpiarCacheUsuario = () => { cache = null }
+export const limpiarCacheUsuario = () => { cache = null; limpiarFotos() }
 
 const VACIO = {
   nombre: '',

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getImageUrl } from "../../api/client";
+import useFotoUsuario from "../../hooks/useFotoUsuario";
 import { colorAvatar, inicialesDe } from "../../utils/iniciales";
 
 /**
@@ -9,13 +10,18 @@ import { colorAvatar, inicialesDe } from "../../utils/iniciales";
  *   <Avatar nombre="Leonardo" apellido="Jara Molina" foto={url} />
  *   <Avatar nombre="Leonardo Jara Molina" className="mi-clase-de-tamano" />   // un solo texto de nombre completo
  *
+ * Si no se pasa `foto` pero sí `id` o `codigo`, el Avatar busca solo la foto de esa persona (hooks/useFotoUsuario.js).
+ *
  * `claseIniciales` agrega clases solo al círculo de iniciales (no a la foto). `tamano` (px) fija ancho, alto y tipografía; sin él, el tamaño y el aro los define `className` de quien lo usa.
  * El color de fondo es estable por persona (código o id; si no, el nombre). Reglas de las iniciales: utils/iniciales.js.
  */
 export default function Avatar({ usuario, nombre, apellido, foto, codigo, id, tamano, className = "", claseIniciales = "", alt, style }) {
   const nom = nombre ?? usuario?.nombre ?? "";
   const ape = apellido ?? usuario?.apellido ?? "";
-  const src = getImageUrl(foto ?? usuario?.foto ?? usuario?.fotoUrl ?? "");
+  const propia = foto || usuario?.foto || usuario?.fotoUrl || "";
+  const claves = [id, usuario?.id, usuario?._id, codigo, usuario?.codigo];
+  const encontrada = useFotoUsuario(claves, !propia && claves.some(Boolean));
+  const src = getImageUrl(propia || encontrada);
   const clave = codigo ?? usuario?.codigo ?? id ?? usuario?.id ?? usuario?._id ?? `${nom} ${ape}`;
   const etiqueta = alt ?? (`${nom} ${ape}`.trim() || "Sin nombre");
 
